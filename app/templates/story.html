@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% set active_page = 'story' %}
+{% block title %}Story Generator – KAALDARSHAN AI STUDIO{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-book-open" style="color:var(--gold)"></i> AI Story Generator</h1>
+    <p>Generate cinematic stories for your YouTube Shorts using Gemini AI</p>
+</div>
+
+<div class="row g-4">
+    <!-- Form -->
+    <div class="col-lg-5">
+        <div class="card-dark">
+            <h5 style="color:var(--gold);margin-bottom:20px;">Story Settings</h5>
+            <div class="mb-3">
+                <label class="label-dark">Category *</label>
+                <select id="category" class="form-select-dark">
+                    <option value="">Select category…</option>
+                    <option value="Lord Jagannath Stories">Lord Jagannath Stories</option>
+                    <option value="Hindu Mythology">Hindu Mythology</option>
+                    <option value="Historical Stories">Historical Stories</option>
+                    <option value="Science Facts">Science Facts</option>
+                    <option value="Space Mysteries">Space Mysteries</option>
+                    <option value="Animal Facts">Animal Facts</option>
+                    <option value="Motivational Stories">Motivational Stories</option>
+                    <option value="Horror and Mystery">Horror and Mystery</option>
+                    <option value="Educational Stories">Educational Stories</option>
+                    <option value="Amazing Facts">Amazing Facts</option>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="label-dark">Language *</label>
+                <select id="language" class="form-select-dark">
+                    <option value="Hindi">Hindi</option>
+                    <option value="Gujarati">Gujarati</option>
+                    <option value="English">English</option>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="label-dark">Duration *</label>
+                <select id="duration" class="form-select-dark">
+                    <option value="30">30 seconds</option>
+                    <option value="45">45 seconds</option>
+                    <option value="60" selected>60 seconds</option>
+                </select>
+            </div>
+            <div class="mb-4">
+                <label class="label-dark">Custom Topic (optional)</label>
+                <input type="text" id="custom_topic" class="form-control-dark" placeholder="e.g. Lord Vishnu and Garuda">
+            </div>
+            <button class="btn-gold w-100" onclick="generateStory()" id="gen-btn">
+                <i class="fas fa-magic me-2"></i> Generate Story
+            </button>
+            <div id="error-box" style="display:none;margin-top:12px;" class="alert-error"></div>
+        </div>
+    </div>
+
+    <!-- Result -->
+    <div class="col-lg-7">
+        <div class="card-dark" id="result-card" style="display:none;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+                <h5 style="color:var(--gold);margin:0;" id="story-title">–</h5>
+                <span style="font-size:0.75rem;color:var(--text-muted);" id="story-meta"></span>
+            </div>
+            <div class="mb-3">
+                <div class="label-dark">Hook</div>
+                <div id="story-hook" style="color:#D4AF37;font-style:italic;padding:8px 12px;background:rgba(212,175,55,0.08);border-radius:6px;"></div>
+            </div>
+            <div class="mb-3">
+                <div class="label-dark">Story</div>
+                <div id="story-text" style="line-height:1.7;white-space:pre-wrap;"></div>
+            </div>
+            <div class="mb-3">
+                <div class="label-dark">Moral</div>
+                <div id="story-moral" style="color:var(--text-muted);font-style:italic;"></div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <a href="/scene" id="go-scenes" class="btn-gold text-decoration-none px-4 py-2">
+                    <i class="fas fa-film me-1"></i> Generate Scenes
+                </a>
+                <button onclick="copyStory()" class="btn btn-outline-secondary" style="border-color:var(--border);color:var(--text-muted);">
+                    <i class="fas fa-copy me-1"></i> Copy Story
+                </button>
+            </div>
+        </div>
+        <div id="loading-card" style="display:none;" class="card-dark text-center py-5">
+            <div class="spinner-border" style="color:var(--gold);width:3rem;height:3rem;" role="status"></div>
+            <p style="color:var(--text-muted);margin-top:16px;">Generating story with Gemini AI…</p>
+        </div>
+        <div class="card-dark" id="placeholder-card">
+            <div class="text-center py-5">
+                <i class="fas fa-book-open" style="font-size:3rem;color:var(--border);"></i>
+                <p style="color:var(--text-muted);margin-top:16px;">Your generated story will appear here</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+let lastProjectId = null;
+
+async function generateStory() {
+    const category = document.getElementById('category').value;
+    const language = document.getElementById('language').value;
+    const duration = document.getElementById('duration').value;
+    const custom_topic = document.getElementById('custom_topic').value.trim();
+
+    if (!category) { showError('Please select a category.'); return; }
+
+    hideError();
+    document.getElementById('gen-btn').disabled = true;
+    document.getElementById('gen-btn').innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Generating…';
+    document.getElementById('placeholder-card').style.display = 'none';
+    document.getElementById('result-card').style.display = 'none';
+    document.getElementById('loading-card').style.display = 'block';
+
+    try {
+        const body = { category, language, duration: parseInt(duration), custom_topic: custom_topic || undefined };
+        const res = await fetch('/api/story/generate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+        });
+        const data = await res.json();
+
+        document.getElementById('loading-card').style.display = 'none';
+
+        if (!data.success) { showError(data.error); document.getElementById('placeholder-card').style.display = 'block'; return; }
+
+        const d = data.data;
+        lastProjectId = d.project_id;
+        document.getElementById('story-title').textContent = d.title;
+        document.getElementById('story-meta').textContent = `${d.language} · ${d.duration}s · Project #${d.project_id}`;
+        document.getElementById('story-hook').textContent = d.hook;
+        document.getElementById('story-text').textContent = d.story;
+        document.getElementById('story-moral').textContent = d.moral;
+        document.getElementById('go-scenes').href = `/scene?project_id=${d.project_id}`;
+        document.getElementById('result-card').style.display = 'block';
+    } catch(e) {
+        document.getElementById('loading-card').style.display = 'none';
+        document.getElementById('placeholder-card').style.display = 'block';
+        showError('Network error: ' + e.message);
+    } finally {
+        document.getElementById('gen-btn').disabled = false;
+        document.getElementById('gen-btn').innerHTML = '<i class="fas fa-magic me-2"></i> Generate Story';
+    }
+}
+
+function copyStory() {
+    const text = document.getElementById('story-text').textContent;
+    navigator.clipboard.writeText(text).then(() => alert('Story copied to clipboard!'));
+}
+function showError(msg) { const b = document.getElementById('error-box'); b.textContent = msg; b.style.display = 'block'; }
+function hideError() { document.getElementById('error-box').style.display = 'none'; }
+</script>
+{% endblock %}

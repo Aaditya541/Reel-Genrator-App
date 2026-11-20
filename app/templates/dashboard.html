@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% set active_page = 'dashboard' %}
+
+{% block title %}Dashboard – KAALDARSHAN AI STUDIO{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>⚡ KAALDARSHAN AI STUDIO</h1>
+    <p>Your AI-powered YouTube Shorts creation platform</p>
+</div>
+
+<!-- Stats row -->
+<div class="row g-3 mb-4" id="stats-row">
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-value" id="stat-projects">–</div>
+            <div class="stat-label">Total Projects</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-value" id="stat-stories">–</div>
+            <div class="stat-label">Stories Generated</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-value" id="stat-videos">–</div>
+            <div class="stat-label">Videos Created</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-value" id="stat-voices">–</div>
+            <div class="stat-label">Voice Files</div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick actions -->
+<div class="card-dark mb-4">
+    <h5 style="color:var(--gold);margin-bottom:16px;">Quick Actions</h5>
+    <div class="row g-2">
+        <div class="col-6 col-md-4 col-lg-2">
+            <a href="/story" class="btn-gold d-block text-center text-decoration-none py-2">
+                <i class="fas fa-book-open me-1"></i> New Story
+            </a>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+            <a href="/scene" class="btn btn-outline-secondary d-block text-center py-2" style="border-color:var(--border);color:var(--text-muted);">
+                <i class="fas fa-film me-1"></i> Scenes
+            </a>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+            <a href="/voice" class="btn btn-outline-secondary d-block text-center py-2" style="border-color:var(--border);color:var(--text-muted);">
+                <i class="fas fa-microphone me-1"></i> Voice
+            </a>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+            <a href="/image-prompts" class="btn btn-outline-secondary d-block text-center py-2" style="border-color:var(--border);color:var(--text-muted);">
+                <i class="fas fa-image me-1"></i> Images
+            </a>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+            <a href="/seo" class="btn btn-outline-secondary d-block text-center py-2" style="border-color:var(--border);color:var(--text-muted);">
+                <i class="fas fa-search me-1"></i> SEO
+            </a>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+            <a href="/editor" class="btn btn-outline-secondary d-block text-center py-2" style="border-color:var(--border);color:var(--text-muted);">
+                <i class="fas fa-cut me-1"></i> Editor
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Recent projects -->
+<div class="card-dark">
+    <h5 style="color:var(--gold);margin-bottom:16px;">Recent Projects</h5>
+    <div id="recent-projects">
+        <p style="color:var(--text-muted);">Loading…</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+fetch('/api/dashboard/stats')
+    .then(r => r.json())
+    .then(res => {
+        if (!res.success) return;
+        const d = res.data;
+        document.getElementById('stat-projects').textContent = d.total_projects;
+        document.getElementById('stat-stories').textContent = d.stories_generated;
+        document.getElementById('stat-videos').textContent = d.videos_created;
+        document.getElementById('stat-voices').textContent = d.voice_files;
+
+        const container = document.getElementById('recent-projects');
+        if (!d.recent_projects.length) {
+            container.innerHTML = '<p style="color:var(--text-muted);">No projects yet. <a href="/story" style="color:var(--gold);">Create your first story →</a></p>';
+            return;
+        }
+        const rows = d.recent_projects.map(p => `
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);">
+                <div>
+                    <span style="font-weight:600;">${p.title}</span>
+                    <span style="color:var(--text-muted);font-size:0.8rem;margin-left:8px;">${p.category || ''} · ${p.language || ''}</span>
+                </div>
+                <div style="display:flex;gap:8px;align-items:center;">
+                    <span style="font-size:0.75rem;padding:3px 8px;border-radius:20px;background:rgba(212,175,55,0.15);color:var(--gold);">${p.status}</span>
+                    <a href="/projects" style="color:var(--text-muted);font-size:0.8rem;">View</a>
+                </div>
+            </div>`).join('');
+        container.innerHTML = rows;
+    })
+    .catch(() => {
+        document.getElementById('stat-projects').textContent = '–';
+    });
+</script>
+{% endblock %}

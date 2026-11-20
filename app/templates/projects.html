@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% set active_page = 'projects' %}
+{% block title %}Projects – KAALDARSHAN AI STUDIO{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-folder" style="color:var(--gold)"></i> Project Library</h1>
+    <p>All your saved stories, scenes, and media files</p>
+</div>
+
+<!-- Filters -->
+<div class="card-dark mb-4">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="label-dark">Category</label>
+            <select id="filter-category" class="form-select-dark" onchange="loadProjects(1)">
+                <option value="">All Categories</option>
+                <option value="Lord Jagannath Stories">Lord Jagannath Stories</option>
+                <option value="Hindu Mythology">Hindu Mythology</option>
+                <option value="Historical Stories">Historical Stories</option>
+                <option value="Science Facts">Science Facts</option>
+                <option value="Space Mysteries">Space Mysteries</option>
+                <option value="Animal Facts">Animal Facts</option>
+                <option value="Motivational Stories">Motivational Stories</option>
+                <option value="Horror and Mystery">Horror and Mystery</option>
+                <option value="Educational Stories">Educational Stories</option>
+                <option value="Amazing Facts">Amazing Facts</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="label-dark">Language</label>
+            <select id="filter-language" class="form-select-dark" onchange="loadProjects(1)">
+                <option value="">All Languages</option>
+                <option value="Hindi">Hindi</option>
+                <option value="Gujarati">Gujarati</option>
+                <option value="English">English</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="label-dark">Status</label>
+            <select id="filter-status" class="form-select-dark" onchange="loadProjects(1)">
+                <option value="">All Statuses</option>
+                <option value="draft">Draft</option>
+                <option value="complete">Complete</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <button class="btn-gold w-100" onclick="loadProjects(1)"><i class="fas fa-sync-alt me-1"></i> Refresh</button>
+        </div>
+    </div>
+</div>
+
+<div id="projects-grid" class="row g-3"></div>
+<div id="pagination" class="mt-4 d-flex justify-content-center gap-2"></div>
+
+<!-- Project detail modal -->
+<div id="detail-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:999;overflow-y:auto;padding:40px 20px;">
+    <div style="max-width:800px;margin:0 auto;background:var(--card-bg);border:1px solid var(--border);border-radius:16px;padding:24px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+            <h5 style="color:var(--gold);margin:0;" id="modal-title">Project Detail</h5>
+            <button onclick="closeModal()" style="background:none;border:none;color:var(--text-muted);font-size:1.5rem;cursor:pointer;">×</button>
+        </div>
+        <div id="modal-content"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+let currentPage = 1;
+
+async function loadProjects(page) {
+    currentPage = page;
+    const category = document.getElementById('filter-category').value;
+    const language = document.getElementById('filter-language').value;
+    const status = document.getElementById('filter-status').value;
+
+    const params = new URLSearchParams({ page, per_page: 12 });
+    if (category) params.set('category', category);
+    if (language) params.set('language', language);
+    if (status) params.set('status', status);
+
+    document.getElementById('projects-grid').innerHTML = '<div class="col-12 text-center py-5"><div class="spinner-border" style="color:var(--gold);"></div></div>';
+
+    try {
+        const res = await fetch('/api/projects?' + params);
+        const data = await res.json();
+        if (!data.success) { document.getElementById('projects-grid').innerHTML = '<p class="alert-error col-12">'+data.error+'</p>'; return; }
+        renderProjects(data.data);
+    } catch(e) {
+        document.getElementById('projects-grid').innerHTML = '<p class="alert-error col-12">Network error: '+e.message+'</p>';
+    }
+}
+
+function renderProjects(data) {
+    const grid = document.getElementById('projects-grid');
+    if (!data.projects.length) {
+        grid.innerHTML = '<div class="col-12 text-center py-5"><i class="fas fa-folder-open" style="font-size:3rem;color:var(--border);"></i><p style="color:var(--text-muted);margin-top:12px;">No projects yet. <a href="/story" style="color:var(--gold);">Create your first story →</a></p></div>';
+        document.getElementById('pagination').innerHTML = '';
+        return;
+    }
+    grid.innerHTML = data.projects.map(p=>`
+        <div class="col-md-6 col-lg-4">
+            <div class="card-dark h-100" style="cursor:pointer;" onclick="viewProject(${p.id})">
+                <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:10px;">
+                    <h6 style="color:var(--text);margin:0;font-size:0.95rem;">${p.title}</h6>
+                    <span style="font-size:0.7rem;padding:2px 8px;border-radius:20px;background:rgba(212,175,55,0.15);color:var(--gold);white-space:nowrap;margin-left:8px;">${p.status}</span>
+                </div>
+                <div style="color:var(--text-muted);font-size:0.8rem;margin-bottom:12px;">${p.category||''} · ${p.language||''} · ${p.duration||'?'}s</div>
+                <div style="color:var(--text-muted);font-size:0.75rem;">${p.created_at||''}</div>
+                <div style="display:flex;gap:8px;margin-top:12px;">
+                    <button onclick="event.stopPropagation();viewProject(${p.id})" style="background:transparent;border:1px solid var(--border);color:var(--text-muted);border-radius:6px;padding:4px 10px;font-size:0.75rem;cursor:pointer;">View</button>
+                    <button onclick="event.stopPropagation();deleteProject(${p.id})" style="background:transparent;border:1px solid var(--red);color:#ff6b6b;border-radius:6px;padding:4px 10px;font-size:0.75rem;cursor:pointer;">Delete</button>
+                </div>
+            </div>
+        </div>`).join('');
+
+    // Pagination
+    const pg = document.getElementById('pagination');
+    if (data.pages <= 1) { pg.innerHTML = ''; return; }
+    let html = '';
+    for (let i=1; i<=data.pages; i++) {
+        html += `<button onclick="loadProjects(${i})" style="background:${i===data.page?'var(--gold)':'transparent'};color:${i===data.page?'#000':'var(--text-muted)'};border:1px solid var(--border);border-radius:6px;padding:6px 12px;cursor:pointer;">${i}</button>`;
+    }
+    pg.innerHTML = html;
+}
+
+async function viewProject(id) {
+    document.getElementById('modal-title').textContent = 'Loading…';
+    document.getElementById('modal-content').innerHTML = '<div class="text-center py-4"><div class="spinner-border" style="color:var(--gold);"></div></div>';
+    document.getElementById('detail-modal').style.display = 'block';
+    const res = await fetch('/api/projects/'+id);
+    const data = await res.json();
+    if (!data.success) { document.getElementById('modal-content').innerHTML = '<p class="alert-error">'+data.error+'</p>'; return; }
+    const {project, scenes, assets, seo} = data.data;
+    document.getElementById('modal-title').textContent = project.title;
+    document.getElementById('modal-content').innerHTML = `
+        <p style="color:var(--text-muted);font-size:0.875rem;">${project.category||''} · ${project.language||''} · ${project.duration||'?'}s · Status: ${project.status}</p>
+        ${project.story_text ? `<div class="mb-3"><div class="label-dark">Story</div><p style="font-size:0.875rem;line-height:1.7;">${project.story_text}</p></div>` : ''}
+        <div class="mb-3"><div class="label-dark">Scenes (${scenes.length})</div>${scenes.map(s=>`<div style="padding:6px 0;border-bottom:1px solid var(--border);font-size:0.8rem;"><strong style="color:var(--gold);">Scene ${s.scene_number}</strong>: ${s.title} — ${s.voiceover_script||''}</div>`).join('')||'<p style="color:var(--text-muted);font-size:0.8rem;">No scenes generated.</p>'}</div>
+        <div class="mb-3"><div class="label-dark">Assets (${assets.length})</div>${assets.map(a=>`<div style="font-size:0.8rem;color:var(--text-muted);padding:4px 0;">${a.asset_type}: ${a.file_name}</div>`).join('')||'<p style="color:var(--text-muted);font-size:0.8rem;">No assets.</p>'}</div>
+        ${seo ? `<div><div class="label-dark">SEO Title</div><p style="font-size:0.875rem;">${(seo.titles||[])[0]||seo.titles||''}</p></div>` : ''}`;
+}
+function closeModal() { document.getElementById('detail-modal').style.display = 'none'; }
+
+async function deleteProject(id) {
+    if (!confirm('Delete this project and all its files?')) return;
+    const res = await fetch('/api/projects/'+id, { method: 'DELETE' });
+    const data = await res.json();
+    if (data.success) loadProjects(currentPage);
+    else alert('Error: ' + data.error);
+}
+
+loadProjects(1);
+</script>
+{% endblock %}

@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% set active_page = 'image_prompt' %}
+{% block title %}Image Prompts – KAALDARSHAN AI STUDIO{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-image" style="color:var(--gold)"></i> AI Image Prompt Generator</h1>
+    <p>Generate detailed image prompts for 9:16 vertical Shorts visuals</p>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card-dark">
+            <h5 style="color:var(--gold);margin-bottom:20px;">Prompt Settings</h5>
+            <div class="mb-3">
+                <label class="label-dark">Scene Description *</label>
+                <textarea id="scene_description" class="form-control-dark" rows="4" placeholder="Describe the scene you want to visualise…"></textarea>
+            </div>
+            <div class="mb-3">
+                <label class="label-dark">Visual Style *</label>
+                <select id="style" class="form-select-dark">
+                    <option value="cinematic_realistic">Cinematic Realistic</option>
+                    <option value="3d_animated">3D Animated</option>
+                    <option value="devotional">Devotional</option>
+                    <option value="historical">Historical</option>
+                    <option value="fantasy">Fantasy</option>
+                    <option value="science_documentary">Science Documentary</option>
+                </select>
+            </div>
+            <div class="mb-4">
+                <label class="label-dark">Aspect Ratio</label>
+                <select id="aspect_ratio" class="form-select-dark">
+                    <option value="9:16" selected>9:16 (Vertical – Shorts)</option>
+                    <option value="16:9">16:9 (Landscape)</option>
+                    <option value="1:1">1:1 (Square)</option>
+                </select>
+            </div>
+            <button class="btn-gold w-100" onclick="generatePrompt()" id="gen-btn">
+                <i class="fas fa-magic me-2"></i> Generate Prompt
+            </button>
+            <div id="error-box" style="display:none;margin-top:12px;" class="alert-error"></div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div id="loading-card" style="display:none;" class="card-dark text-center py-5">
+            <div class="spinner-border" style="color:var(--gold);width:3rem;height:3rem;"></div>
+            <p style="color:var(--text-muted);margin-top:16px;">Generating image prompt…</p>
+        </div>
+        <div id="result-card" style="display:none;" class="card-dark">
+            <h5 style="color:var(--gold);margin-bottom:16px;">Generated Prompt</h5>
+            <div class="mb-3">
+                <div class="label-dark">Positive Prompt</div>
+                <div id="prompt-text" style="background:#0A0D18;border:1px solid var(--border);border-radius:8px;padding:12px;font-size:0.875rem;line-height:1.6;"></div>
+                <button onclick="copyText('prompt-text')" class="btn btn-sm mt-2" style="background:transparent;border:1px solid var(--border);color:var(--text-muted);">
+                    <i class="fas fa-copy me-1"></i> Copy
+                </button>
+            </div>
+            <div class="mb-3">
+                <div class="label-dark">Negative Prompt</div>
+                <div id="neg-prompt-text" style="background:#0A0D18;border:1px solid var(--border);border-radius:8px;padding:12px;font-size:0.875rem;line-height:1.6;color:var(--text-muted);"></div>
+                <button onclick="copyText('neg-prompt-text')" class="btn btn-sm mt-2" style="background:transparent;border:1px solid var(--border);color:var(--text-muted);">
+                    <i class="fas fa-copy me-1"></i> Copy
+                </button>
+            </div>
+            <div class="row">
+                <div class="col-6"><div class="label-dark">Style</div><div id="prompt-style" style="color:var(--text-muted);font-size:0.875rem;"></div></div>
+                <div class="col-6"><div class="label-dark">Dimensions</div><div id="prompt-dims" style="color:var(--text-muted);font-size:0.875rem;"></div></div>
+            </div>
+        </div>
+        <div id="placeholder-card" class="card-dark">
+            <div class="text-center py-5">
+                <i class="fas fa-image" style="font-size:3rem;color:var(--border);"></i>
+                <p style="color:var(--text-muted);margin-top:16px;">Your generated prompt will appear here</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+async function generatePrompt() {
+    const scene_description = document.getElementById('scene_description').value.trim();
+    if (!scene_description) { showError('Please enter a scene description.'); return; }
+    const style = document.getElementById('style').value;
+    const aspect_ratio = document.getElementById('aspect_ratio').value;
+
+    hideError();
+    document.getElementById('gen-btn').disabled = true;
+    document.getElementById('gen-btn').innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Generating…';
+    document.getElementById('placeholder-card').style.display = 'none';
+    document.getElementById('result-card').style.display = 'none';
+    document.getElementById('loading-card').style.display = 'block';
+
+    try {
+        const res = await fetch('/api/image-prompt/generate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ scene_description, style, aspect_ratio })
+        });
+        const data = await res.json();
+        document.getElementById('loading-card').style.display = 'none';
+        if (!data.success) { showError(data.error); document.getElementById('placeholder-card').style.display = 'block'; return; }
+        const d = data.data;
+        document.getElementById('prompt-text').textContent = d.prompt;
+        document.getElementById('neg-prompt-text').textContent = d.negative_prompt;
+        document.getElementById('prompt-style').textContent = d.style;
+        document.getElementById('prompt-dims').textContent = d.dimensions + ' (' + d.aspect_ratio + ')';
+        document.getElementById('result-card').style.display = 'block';
+    } catch(e) {
+        document.getElementById('loading-card').style.display = 'none';
+        document.getElementById('placeholder-card').style.display = 'block';
+        showError('Network error: ' + e.message);
+    } finally {
+        document.getElementById('gen-btn').disabled = false;
+        document.getElementById('gen-btn').innerHTML = '<i class="fas fa-magic me-2"></i> Generate Prompt';
+    }
+}
+function copyText(id) {
+    navigator.clipboard.writeText(document.getElementById(id).textContent).then(() => alert('Copied!'));
+}
+function showError(msg) { const b = document.getElementById('error-box'); b.textContent = msg; b.style.display = 'block'; }
+function hideError() { document.getElementById('error-box').style.display = 'none'; }
+</script>
+{% endblock %}

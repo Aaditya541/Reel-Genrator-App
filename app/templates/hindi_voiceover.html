@@ -1,0 +1,907 @@
+{% extends "base.html" %}
+{% block title %}Hindi AI Voiceover — KAALDARSHAN AI STUDIO{% endblock %}
+
+{% block extra_head %}
+<style>
+  /* ── Layout ────────────────────────────────────────────────── */
+  .vo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 1100px) { .vo-grid { grid-template-columns: 1fr; } }
+
+  /* ── Step cards ────────────────────────────────────────────── */
+  .step-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+  .step-header {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 16px;
+  }
+  .step-num {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--gold), #B8960C);
+    color: #000; font-weight: 700; font-size: 0.85rem;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .step-title { font-size: 1rem; font-weight: 600; color: var(--text); }
+  .step-desc  { font-size: 0.8rem; color: var(--text-muted); margin-top: 2px; }
+
+  /* ── Voice selector grid ───────────────────────────────────── */
+  .voice-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+  .voice-card {
+    background: #0A0D18;
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .voice-card:hover { border-color: var(--gold); }
+  .voice-card.selected { border-color: var(--gold); background: rgba(212,175,55,0.08); }
+  .voice-card .vc-name { font-weight: 600; font-size: 0.875rem; color: var(--text); }
+  .voice-card .vc-meta { font-size: 0.75rem; color: var(--text-muted); margin-top: 3px; }
+  .voice-card .vc-badge {
+    position: absolute; top: 8px; right: 8px;
+    font-size: 0.65rem; padding: 2px 6px; border-radius: 4px;
+  }
+  .badge-edge { background: rgba(0,120,255,0.2); color: #60a5fa; border: 1px solid #60a5fa; }
+  .badge-gtts { background: rgba(40,167,69,0.2); color: #51cf66; border: 1px solid #51cf66; }
+  .badge-rec  { background: rgba(212,175,55,0.2); color: var(--gold); border: 1px solid var(--gold); }
+
+  /* ── Music category tabs ───────────────────────────────────── */
+  .music-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .music-tab-btn {
+    background: #0A0D18; border: 1px solid var(--border);
+    color: var(--text-muted); border-radius: 20px;
+    padding: 5px 14px; font-size: 0.8rem; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .music-tab-btn:hover, .music-tab-btn.active {
+    background: rgba(212,175,55,0.1); border-color: var(--gold);
+    color: var(--gold);
+  }
+
+  /* ── Music track items ─────────────────────────────────────── */
+  .music-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px;
+    background: #0A0D18; border: 1px solid var(--border);
+    border-radius: 8px; margin-bottom: 6px; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .music-item:hover { border-color: var(--gold); }
+  .music-item.selected { border-color: var(--gold); background: rgba(212,175,55,0.08); }
+  .music-item .mi-name { font-size: 0.875rem; font-weight: 500; color: var(--text); flex: 1; }
+  .music-item .mi-dur  { font-size: 0.75rem; color: var(--text-muted); }
+
+  /* ── Sliders ───────────────────────────────────────────────── */
+  .vol-row { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .vol-label { min-width: 170px; font-size: 0.8rem; color: var(--text-muted); }
+  .vol-value { min-width: 40px; text-align: right; font-size: 0.8rem;
+               font-weight: 600; color: var(--gold); }
+  input[type=range] {
+    flex: 1; accent-color: var(--gold);
+    height: 4px; border-radius: 4px;
+  }
+
+  /* ── Script textarea ───────────────────────────────────────── */
+  #scriptText {
+    width: 100%; min-height: 140px; resize: vertical;
+    font-family: 'Noto Sans Devanagari', 'Mangal', serif;
+    font-size: 1rem; line-height: 1.7;
+  }
+
+  /* ── Progress / status ─────────────────────────────────────── */
+  .status-bar {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 16px; border-radius: 8px; margin-top: 12px;
+    background: rgba(212,175,55,0.08); border: 1px solid rgba(212,175,55,0.2);
+    font-size: 0.875rem; color: var(--gold);
+  }
+  .status-bar.error { background: rgba(193,18,31,0.1); border-color: var(--red); color: #FF6B6B; }
+  .status-bar.success { background: rgba(40,167,69,0.1); border-color: #28a745; color: #51cf66; }
+
+  /* ── Audio preview player ──────────────────────────────────── */
+  .audio-player-wrap {
+    background: #0A0D18; border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px 16px; margin-top: 10px;
+  }
+  .audio-player-wrap audio { width: 100%; height: 36px; }
+
+  /* ── Output section ────────────────────────────────────────── */
+  .output-video-wrap {
+    background: #000; border-radius: 10px; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    min-height: 200px; position: relative;
+  }
+  .output-video-wrap video { max-width: 100%; max-height: 400px; }
+
+  /* ── Toast ─────────────────────────────────────────────────── */
+  #toastContainer {
+    position: fixed; bottom: 24px; right: 24px; z-index: 9999;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .toast-msg {
+    padding: 12px 18px; border-radius: 8px; font-size: 0.875rem;
+    color: #fff; min-width: 240px; animation: fadeInUp 0.3s ease;
+  }
+  .toast-success { background: #1a4a2a; border: 1px solid #28a745; }
+  .toast-error   { background: #3a1010; border: 1px solid var(--red); }
+  .toast-info    { background: #1a2a3a; border: 1px solid #60a5fa; }
+
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── Spinner ───────────────────────────────────────────────── */
+  .spinner-gold {
+    width: 20px; height: 20px; border: 3px solid rgba(212,175,55,0.2);
+    border-top-color: var(--gold); border-radius: 50%;
+    animation: spin 0.7s linear infinite; display: inline-block;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Subtitle style preview ────────────────────────────────── */
+  .subtitle-preview {
+    text-align: center; padding: 10px;
+    background: #000; border-radius: 8px; margin-top: 10px;
+    min-height: 50px; display: flex; align-items: center; justify-content: center;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1><i class="fas fa-microphone-alt" style="color:var(--gold)"></i> Hindi AI Voiceover</h1>
+  <p>Generate natural Hindi narration, mix audio tracks, add subtitles and export YouTube Shorts.</p>
+</div>
+
+<!-- ── Free-tier notice ───────────────────────────────────────────────── -->
+<div style="background:rgba(212,175,55,0.07);border:1px solid rgba(212,175,55,0.25);border-radius:8px;padding:10px 16px;margin-bottom:20px;font-size:0.8rem;color:var(--text-muted);">
+  <i class="fas fa-info-circle" style="color:var(--gold)"></i>
+  <strong style="color:var(--gold)">Free Workflow:</strong>
+  Hindi voice uses <strong>Edge-TTS</strong> (Microsoft, free, online) with <strong>gTTS</strong> as fallback.
+  Script generation uses <strong>Gemini API free tier</strong>.
+  All video processing runs <strong>locally via FFmpeg</strong>.
+  No paid subscription required.
+</div>
+
+<div class="vo-grid">
+
+  <!-- ═══════════════════════════════════════════════════════════
+       LEFT COLUMN — Input & Configuration
+  ════════════════════════════════════════════════════════════ -->
+  <div>
+
+    <!-- Step 1: Source Clip -->
+    <div class="step-card">
+      <div class="step-header">
+        <div class="step-num">1</div>
+        <div>
+          <div class="step-title">Source Video Clip</div>
+          <div class="step-desc">Paste the absolute path to your video clip.</div>
+        </div>
+      </div>
+      <label class="label-dark">Video clip path (absolute)</label>
+      <input id="sourceClipPath" type="text" class="form-control-dark"
+             placeholder="e.g. C:/videos/clip.mp4" />
+      <div style="margin-top:8px;display:flex;gap:8px;align-items:center;">
+        <label class="label-dark" style="margin:0">Duration (seconds)</label>
+        <input id="clipDuration" type="number" class="form-control-dark"
+               style="width:90px" value="30" min="5" max="180" />
+      </div>
+    </div>
+
+    <!-- Step 2: Generate Hindi Script -->
+    <div class="step-card">
+      <div class="step-header">
+        <div class="step-num">2</div>
+        <div>
+          <div class="step-title">Hindi Narration Script</div>
+          <div class="step-desc">Describe the clip or paste its transcript, then generate a Hindi script with Gemini.</div>
+        </div>
+      </div>
+
+      <label class="label-dark">Clip description or transcript (English/Hindi)</label>
+      <textarea id="clipDescription" class="form-control-dark"
+                rows="3" placeholder="e.g. A lion chases a deer across the savannah at sunset..."
+                style="resize:vertical"></textarea>
+
+      <div style="display:flex;gap:10px;margin-top:10px;align-items:center;flex-wrap:wrap;">
+        <div>
+          <label class="label-dark">Narration style</label>
+          <select id="narratorStyle" class="form-select-dark" style="width:160px">
+            <option value="cinematic">🎬 Cinematic</option>
+            <option value="educational">📚 Educational</option>
+            <option value="energetic">⚡ Energetic</option>
+            <option value="devotional">🙏 Devotional</option>
+          </select>
+        </div>
+        <div style="margin-top:auto">
+          <button class="btn-gold" onclick="generateScript()" id="btnGenScript">
+            <i class="fas fa-magic"></i> Generate Hindi Script
+          </button>
+        </div>
+      </div>
+
+      <div id="scriptStatus"></div>
+
+      <div style="margin-top:14px">
+        <label class="label-dark">
+          Hindi Script
+          <span style="color:var(--text-muted);font-weight:400"> — edit before generating audio</span>
+        </label>
+        <textarea id="scriptText" class="form-control-dark"
+                  placeholder="आपकी हिंदी नैरेशन यहाँ दिखेगी। आप इसे संपादित कर सकते हैं।"
+                  dir="auto"></textarea>
+        <div style="display:flex;justify-content:space-between;margin-top:4px">
+          <span id="scriptCharCount" style="font-size:0.75rem;color:var(--text-muted)">0 characters</span>
+          <span id="scriptWordCount"  style="font-size:0.75rem;color:var(--text-muted)">0 words</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 3: Voice Selection -->
+    <div class="step-card">
+      <div class="step-header">
+        <div class="step-num">3</div>
+        <div>
+          <div class="step-title">Hindi Voice Selection</div>
+          <div class="step-desc">Choose a voice and preview it before generating.</div>
+        </div>
+      </div>
+
+      <div id="voiceGrid" class="voice-grid">
+        <div style="color:var(--text-muted);font-size:0.8rem">
+          <span class="spinner-gold"></span> Loading voices…
+        </div>
+      </div>
+
+      <div style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <div>
+          <label class="label-dark">Voice speed</label>
+          <div style="display:flex;align-items:center;gap:8px">
+            <input type="range" id="voiceSpeed" min="0.5" max="2.0" step="0.05"
+                   value="1.0" style="width:130px" oninput="document.getElementById('voiceSpeedVal').textContent=parseFloat(this.value).toFixed(2)+'x'">
+            <span id="voiceSpeedVal" style="font-size:0.8rem;color:var(--gold);min-width:36px">1.00x</span>
+          </div>
+        </div>
+        <div style="margin-top:auto">
+          <button class="btn-gold" onclick="previewVoice()" id="btnPreview"
+                  style="background:linear-gradient(135deg,#1a3a6a,#0d2444);color:#60a5fa;border:1px solid #60a5fa">
+            <i class="fas fa-play"></i> Preview Voice
+          </button>
+        </div>
+      </div>
+
+      <div id="previewAudioWrap" style="display:none" class="audio-player-wrap">
+        <audio id="previewAudio" controls></audio>
+        <div id="previewProviderNote" style="margin-top:6px;font-size:0.75rem;color:var(--text-muted)"></div>
+      </div>
+    </div>
+
+    <!-- Step 4: Audio Mix Settings -->
+    <div class="step-card">
+      <div class="step-header">
+        <div class="step-num">4</div>
+        <div>
+          <div class="step-title">Audio Mix Settings</div>
+          <div class="step-desc">Set volume levels for each track. Ducking auto-reduces music during voiceover.</div>
+        </div>
+      </div>
+
+      <div class="vol-row">
+        <span class="vol-label"><i class="fas fa-film" style="color:var(--gold)"></i> Original Video Audio</span>
+        <input type="range" id="origVol" min="0" max="1" step="0.01" value="0.20"
+               oninput="updateVolLabel('origVolVal',this.value,100,'%')">
+        <span class="vol-value" id="origVolVal">20%</span>
+      </div>
+      <div class="vol-row">
+        <span class="vol-label"><i class="fas fa-microphone-alt" style="color:var(--gold)"></i> Hindi Voiceover</span>
+        <input type="range" id="voVol" min="0" max="1.5" step="0.01" value="1.00"
+               oninput="updateVolLabel('voVolVal',this.value,100,'%')">
+        <span class="vol-value" id="voVolVal">100%</span>
+      </div>
+      <div class="vol-row">
+        <span class="vol-label"><i class="fas fa-music" style="color:var(--gold)"></i> Background Music</span>
+        <input type="range" id="musicVol" min="0" max="0.5" step="0.01" value="0.12"
+               oninput="updateVolLabel('musicVolVal',this.value,100,'%')">
+        <span class="vol-value" id="musicVolVal">12%</span>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:10px;margin-top:4px">
+        <input type="checkbox" id="duckMusic" checked
+               style="accent-color:var(--gold);width:16px;height:16px">
+        <label for="duckMusic" style="font-size:0.85rem;color:var(--text-muted);cursor:pointer">
+          Auto-duck music while voiceover is playing
+        </label>
+      </div>
+    </div>
+
+  </div><!-- end left column -->
+
+  <!-- ═══════════════════════════════════════════════════════════
+       RIGHT COLUMN — Music, Subtitles, Watermark, Export
+  ════════════════════════════════════════════════════════════ -->
+  <div>
+
+    <!-- Step 5: Background Music -->
+    <div class="step-card">
+      <div class="step-header">
+        <div class="step-num">5</div>
+        <div>
+          <div class="step-title">Background Music</div>
+          <div class="step-desc">Select from your library or upload your own licensed music.</div>
+        </div>
+      </div>
+
+      <!-- License notice -->
+      <div style="font-size:0.75rem;color:var(--text-muted);background:rgba(193,18,31,0.08);border:1px solid rgba(193,18,31,0.3);border-radius:6px;padding:8px 12px;margin-bottom:12px">
+        <i class="fas fa-exclamation-triangle" style="color:var(--red)"></i>
+        Only use music you own or that is licensed for your use (Creative Commons / royalty-free). No copyrighted music is bundled.
+      </div>
+
+      <div class="music-tabs" id="musicCategoryTabs">
+        <button class="music-tab-btn active" onclick="filterMusic('None')" data-cat="None">None</button>
+        <button class="music-tab-btn" onclick="filterMusic('Cinematic')" data-cat="Cinematic">Cinematic</button>
+        <button class="music-tab-btn" onclick="filterMusic('Mystery')" data-cat="Mystery">Mystery</button>
+        <button class="music-tab-btn" onclick="filterMusic('Suspense')" data-cat="Suspense">Suspense</button>
+        <button class="music-tab-btn" onclick="filterMusic('Emotional')" data-cat="Emotional">Emotional</button>
+        <button class="music-tab-btn" onclick="filterMusic('Devotional')" data-cat="Devotional">Devotional</button>
+        <button class="music-tab-btn" onclick="filterMusic('Motivational')" data-cat="Motivational">Motivational</button>
+        <button class="music-tab-btn" onclick="filterMusic('Documentary')" data-cat="Documentary">Documentary</button>
+      </div>
+
+      <div id="musicList">
+        <!-- Populated by JS -->
+        <div class="music-item selected" data-id="null" onclick="selectMusic(null, this)">
+          <i class="fas fa-ban" style="color:var(--text-muted)"></i>
+          <span class="mi-name">No Background Music</span>
+        </div>
+      </div>
+
+      <!-- Upload custom music -->
+      <div style="margin-top:14px;border-top:1px solid var(--border);padding-top:14px">
+        <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:8px">
+          <i class="fas fa-upload" style="color:var(--gold)"></i> Upload your own licensed music
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <input type="text" id="uploadMusicName" class="form-control-dark"
+                 placeholder="Track name" style="flex:1;min-width:120px">
+          <select id="uploadMusicCat" class="form-select-dark" style="width:130px">
+            <option value="Cinematic">Cinematic</option>
+            <option value="Mystery">Mystery</option>
+            <option value="Suspense">Suspense</option>
+            <option value="Emotional">Emotional</option>
+            <option value="Devotional">Devotional</option>
+            <option value="Motivational">Motivational</option>
+            <option value="Documentary">Documentary</option>
+          </select>
+          <input type="file" id="uploadMusicFile" accept=".mp3,.wav,.ogg,.m4a" style="display:none"
+                 onchange="uploadMusic()">
+          <button class="btn-gold" onclick="document.getElementById('uploadMusicFile').click()"
+                  style="white-space:nowrap">
+            <i class="fas fa-upload"></i> Choose File
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 6: Subtitle Settings -->
+    <div class="step-card">
+      <div class="step-header">
+        <div class="step-num">6</div>
+        <div>
+          <div class="step-title">Hindi Subtitle Settings</div>
+          <div class="step-desc">Subtitles are auto-generated from the voiceover script.</div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div>
+          <label class="label-dark">Font size</label>
+          <input type="range" id="subFontSize" min="12" max="36" step="1" value="18"
+                 oninput="document.getElementById('subFontSizeVal').textContent=this.value+'px';updateSubPreview()">
+          <span id="subFontSizeVal" style="font-size:0.8rem;color:var(--gold)">18px</span>
+        </div>
+        <div>
+          <label class="label-dark">Text color</label>
+          <select id="subColor" class="form-select-dark" onchange="updateSubPreview()">
+            <option value="white">White</option>
+            <option value="yellow">Yellow</option>
+            <option value="gold">Gold</option>
+          </select>
+        </div>
+        <div>
+          <label class="label-dark">Position</label>
+          <select id="subPosition" class="form-select-dark" onchange="updateSubPreview()">
+            <option value="bottom">Bottom</option>
+            <option value="top">Top</option>
+          </select>
+        </div>
+        <div>
+          <label class="label-dark">Outline width</label>
+          <input type="range" id="subOutline" min="0" max="4" step="1" value="2"
+                 oninput="document.getElementById('subOutlineVal').textContent=this.value;updateSubPreview()">
+          <span id="subOutlineVal" style="font-size:0.8rem;color:var(--gold)">2</span>
+        </div>
+      </div>
+
+      <div class="subtitle-preview">
+        <span id="subPreviewText"
+              style="font-size:18px;color:white;text-shadow:0 0 3px black,0 0 3px black;font-family:'Noto Sans Devanagari',serif">
+          नमस्ते, यह हिंदी सबटाइटल का उदाहरण है।
+        </span>
+      </div>
+    </div>
+
+    <!-- Step 7: Watermark -->
+    <div class="step-card">
+      <div class="step-header">
+        <div class="step-num">7</div>
+        <div>
+          <div class="step-title">KAALDARSHAN Watermark</div>
+          <div class="step-desc">Automatically added to every export.</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+        <input type="checkbox" id="wmEnabled" checked style="accent-color:var(--gold);width:16px;height:16px">
+        <label for="wmEnabled" style="font-size:0.85rem;color:var(--text-muted);cursor:pointer">Enable watermark</label>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div>
+          <label class="label-dark">Position</label>
+          <select id="wmPos" class="form-select-dark">
+            <option value="top-right">Top Right</option>
+            <option value="top-left">Top Left</option>
+            <option value="bottom-right">Bottom Right</option>
+            <option value="bottom-left">Bottom Left</option>
+          </select>
+        </div>
+        <div>
+          <label class="label-dark">Opacity</label>
+          <input type="range" id="wmOpacity" min="0.1" max="1" step="0.05" value="0.8"
+                 oninput="document.getElementById('wmOpacityVal').textContent=Math.round(this.value*100)+'%'">
+          <span id="wmOpacityVal" style="font-size:0.8rem;color:var(--gold)">80%</span>
+        </div>
+        <div>
+          <label class="label-dark">Font size</label>
+          <input type="range" id="wmFontSize" min="18" max="72" step="2" value="36"
+                 oninput="document.getElementById('wmFontSizeVal').textContent=this.value+'px'">
+          <span id="wmFontSizeVal" style="font-size:0.8rem;color:var(--gold)">36px</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 8: Generate Short -->
+    <div class="step-card">
+      <div class="step-header">
+        <div class="step-num">8</div>
+        <div>
+          <div class="step-title">Generate Short</div>
+          <div class="step-desc">Compose the final MP4 with all tracks and branding.</div>
+        </div>
+      </div>
+
+      <button class="btn-gold" onclick="generateShort()" id="btnGenShort"
+              style="width:100%;padding:14px;font-size:1rem">
+        <i class="fas fa-rocket"></i> Generate Hindi Voiceover Short
+      </button>
+
+      <div id="composeStatus"></div>
+
+      <!-- Output video player -->
+      <div id="outputSection" style="display:none;margin-top:16px">
+        <div class="output-video-wrap">
+          <video id="outputVideo" controls style="max-width:100%;max-height:380px">
+            Your browser does not support the video tag.
+          </video>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
+          <a id="btnDownloadMP4" class="btn-gold" href="#" download
+             style="text-decoration:none;display:inline-flex;align-items:center;gap:6px">
+            <i class="fas fa-download"></i> Download MP4
+          </a>
+          <a id="btnDownloadSRT" href="#" download
+             style="text-decoration:none;display:inline-flex;align-items:center;gap:6px;
+                    background:#0A0D18;border:1px solid var(--border);color:var(--text-muted);
+                    padding:10px 16px;border-radius:8px;font-weight:600">
+            <i class="fas fa-closed-captioning"></i> Download SRT
+          </a>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end right column -->
+</div><!-- end vo-grid -->
+
+<!-- Toast container -->
+<div id="toastContainer"></div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// ── State ─────────────────────────────────────────────────────────────────
+let selectedVoiceId = 'hi-IN-SwaraNeural';
+let selectedMusicId = null;
+let allMusicData   = {};
+let lastAudioPath  = null;
+let lastWordTiming = [];
+let currentJobId   = null;
+
+// ── Utilities ─────────────────────────────────────────────────────────────
+function toast(msg, type='info') {
+  const c = document.getElementById('toastContainer');
+  const d = document.createElement('div');
+  d.className = `toast-msg toast-${type}`;
+  d.textContent = msg;
+  c.appendChild(d);
+  setTimeout(() => d.remove(), 4000);
+}
+
+function setStatus(elId, msg, type='info') {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  const icons = { info:'spinner-gold', error:'fas fa-exclamation-circle', success:'fas fa-check-circle' };
+  const cls   = type === 'info' ? 'status-bar' : (type === 'error' ? 'status-bar error' : 'status-bar success');
+  const icon  = type === 'info'
+    ? '<span class="spinner-gold"></span>'
+    : `<i class="${icons[type]}"></i>`;
+  el.innerHTML = `<div class="${cls}">${icon} ${msg}</div>`;
+}
+
+function clearStatus(elId) {
+  const el = document.getElementById(elId);
+  if (el) el.innerHTML = '';
+}
+
+function updateVolLabel(elId, val, factor, suffix) {
+  document.getElementById(elId).textContent = Math.round(val * factor) + suffix;
+}
+
+function updateSubPreview() {
+  const size  = document.getElementById('subFontSize').value;
+  const color = document.getElementById('subColor').value;
+  const colorMap = { white: 'white', yellow: '#FFD700', gold: '#D4AF37' };
+  const el = document.getElementById('subPreviewText');
+  el.style.fontSize = size + 'px';
+  el.style.color    = colorMap[color] || 'white';
+}
+
+// ── Load voices on page load ───────────────────────────────────────────────
+async function loadVoices() {
+  try {
+    const r = await fetch('/api/voiceover/voices');
+    const j = await r.json();
+    if (!j.success) { toast('Could not load voices', 'error'); return; }
+
+    const grid = document.getElementById('voiceGrid');
+    grid.innerHTML = '';
+    j.data.forEach(v => {
+      const card = document.createElement('div');
+      card.className = 'voice-card' + (v.id === selectedVoiceId ? ' selected' : '');
+      card.dataset.voiceId = v.id;
+      card.onclick = () => {
+        document.querySelectorAll('.voice-card').forEach(c => c.classList.remove('selected'));
+        card.classList.add('selected');
+        selectedVoiceId = v.id;
+      };
+      const pBadge  = `<span class="vc-badge ${v.provider === 'Edge-TTS' ? 'badge-edge' : 'badge-gtts'}">${v.provider}</span>`;
+      const recBadge = v.recommended ? `<span class="vc-badge badge-rec" style="top:28px">★ Best</span>` : '';
+      const unavail  = v.available ? '' : '<div style="font-size:0.7rem;color:var(--red);margin-top:4px">⚠ Not available</div>';
+      card.innerHTML = `${pBadge}${recBadge}
+        <div class="vc-name">${v.name}</div>
+        <div class="vc-meta">${v.gender} · ${v.style}</div>
+        ${unavail}`;
+      grid.appendChild(card);
+    });
+  } catch(e) {
+    document.getElementById('voiceGrid').innerHTML =
+      '<div style="color:var(--red);font-size:0.8rem"><i class="fas fa-exclamation-triangle"></i> Failed to load voices.</div>';
+  }
+}
+
+// ── Script generation ──────────────────────────────────────────────────────
+async function generateScript() {
+  const desc = document.getElementById('clipDescription').value.trim();
+  const dur  = parseFloat(document.getElementById('clipDuration').value) || 30;
+  const style = document.getElementById('narratorStyle').value;
+
+  if (!desc) { toast('Please enter a clip description first.', 'error'); return; }
+
+  document.getElementById('btnGenScript').disabled = true;
+  setStatus('scriptStatus', 'Generating Hindi script with Gemini…');
+
+  try {
+    const r = await fetch('/api/voiceover/generate-script', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ clip_description: desc, duration_seconds: dur, style }),
+    });
+    const j = await r.json();
+    if (!j.success) {
+      setStatus('scriptStatus', j.error || 'Script generation failed.', 'error');
+      toast(j.error || 'Script generation failed.', 'error');
+      return;
+    }
+    document.getElementById('scriptText').value = j.data.script || '';
+    updateScriptCounters();
+    clearStatus('scriptStatus');
+    toast('Hindi script generated!', 'success');
+  } catch(e) {
+    setStatus('scriptStatus', 'Network error: ' + e.message, 'error');
+  } finally {
+    document.getElementById('btnGenScript').disabled = false;
+  }
+}
+
+function updateScriptCounters() {
+  const t = document.getElementById('scriptText').value;
+  document.getElementById('scriptCharCount').textContent = t.length + ' characters';
+  document.getElementById('scriptWordCount').textContent = (t.trim() ? t.trim().split(/\s+/).length : 0) + ' words';
+}
+document.getElementById('scriptText').addEventListener('input', updateScriptCounters);
+
+// ── Voice preview ──────────────────────────────────────────────────────────
+async function previewVoice() {
+  const script = document.getElementById('scriptText').value.trim();
+  if (!script) { toast('Please generate or write a Hindi script first.', 'error'); return; }
+
+  const previewText = script.substring(0, 200); // preview first 200 chars
+  const speed = parseFloat(document.getElementById('voiceSpeed').value);
+
+  document.getElementById('btnPreview').disabled = true;
+  setStatus('scriptStatus', 'Generating voice preview…');
+
+  try {
+    const r = await fetch('/api/voiceover/generate-audio', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ text: previewText, voice_id: selectedVoiceId, speed }),
+    });
+    const j = await r.json();
+    if (!j.success) {
+      setStatus('scriptStatus', j.error, 'error');
+      toast(j.error, 'error');
+      return;
+    }
+    clearStatus('scriptStatus');
+    const wrap = document.getElementById('previewAudioWrap');
+    const audio = document.getElementById('previewAudio');
+    audio.src = j.data.audio_url + '?t=' + Date.now();
+    document.getElementById('previewProviderNote').textContent =
+      `Provider: ${j.data.provider} · Voice: ${j.data.voice_id}`;
+    wrap.style.display = 'block';
+    audio.play();
+    toast('Preview ready.', 'success');
+  } catch(e) {
+    setStatus('scriptStatus', 'Preview failed: ' + e.message, 'error');
+  } finally {
+    document.getElementById('btnPreview').disabled = false;
+  }
+}
+
+// ── Music library ──────────────────────────────────────────────────────────
+async function loadMusic() {
+  try {
+    const r = await fetch('/api/music/list');
+    const j = await r.json();
+    if (!j.success) return;
+    allMusicData = j.data;
+    filterMusic('None');
+  } catch(e) {
+    console.warn('Could not load music library:', e);
+  }
+}
+
+function filterMusic(category) {
+  // Update tab active state
+  document.querySelectorAll('.music-tab-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.cat === category);
+  });
+
+  const container = document.getElementById('musicList');
+  container.innerHTML = '';
+
+  const items = allMusicData[category] || [];
+
+  if (category === 'None' || items.length === 0) {
+    // Always show "No Music" option
+    addMusicItem(container, null, 'No Background Music', null, null);
+    if (category !== 'None' && items.length === 0) {
+      container.innerHTML += `<div style="color:var(--text-muted);font-size:0.8rem;padding:8px">
+        No tracks in this category yet. Upload your own licensed music below.</div>`;
+    }
+    return;
+  }
+
+  items.forEach(item => {
+    if (!item.id) {
+      addMusicItem(container, null, item.name, null, null);
+    } else {
+      const dur = item.duration_seconds ? Math.round(item.duration_seconds) + 's' : '';
+      addMusicItem(container, item.id, item.name, item.file_path, dur);
+    }
+  });
+}
+
+function addMusicItem(container, id, name, filePath, duration) {
+  const div = document.createElement('div');
+  div.className = 'music-item' + (id === selectedMusicId ? ' selected' : '');
+  div.dataset.id = id;
+  const previewBtn = id
+    ? `<button onclick="previewMusic(event, ${id})"
+         style="background:none;border:none;color:var(--text-muted);cursor:pointer;padding:4px 8px"
+         title="Preview"><i class="fas fa-play"></i></button>`
+    : '';
+  div.innerHTML = `
+    <i class="fas fa-${id ? 'music' : 'ban'}" style="color:${id ? 'var(--gold)' : 'var(--text-muted)'}"></i>
+    <span class="mi-name">${name}</span>
+    ${duration ? `<span class="mi-dur">${duration}</span>` : ''}
+    ${previewBtn}`;
+  div.addEventListener('click', (e) => {
+    if (!e.target.closest('button')) selectMusic(id, div);
+  });
+  container.appendChild(div);
+}
+
+function selectMusic(id, el) {
+  document.querySelectorAll('.music-item').forEach(i => i.classList.remove('selected'));
+  if (el) el.classList.add('selected');
+  selectedMusicId = id || null;
+}
+
+function previewMusic(event, musicId) {
+  event.stopPropagation();
+  const audio = new Audio(`/api/music/preview/${musicId}`);
+  audio.volume = 0.5;
+  audio.play().catch(e => toast('Cannot preview music: ' + e.message, 'error'));
+}
+
+async function uploadMusic() {
+  const name = document.getElementById('uploadMusicName').value.trim();
+  const cat  = document.getElementById('uploadMusicCat').value;
+  const file = document.getElementById('uploadMusicFile').files[0];
+
+  if (!name) { toast('Please enter a track name.', 'error'); return; }
+  if (!file)  { toast('Please choose a file.', 'error'); return; }
+
+  const fd = new FormData();
+  fd.append('name', name);
+  fd.append('category', cat);
+  fd.append('file', file);
+
+  toast('Uploading music…', 'info');
+  try {
+    const r = await fetch('/api/music/upload', { method: 'POST', body: fd });
+    const j = await r.json();
+    if (!j.success) { toast(j.error, 'error'); return; }
+    toast(`"${name}" added to ${cat} library.`, 'success');
+    document.getElementById('uploadMusicName').value = '';
+    document.getElementById('uploadMusicFile').value = '';
+    await loadMusic();
+    filterMusic(cat);
+  } catch(e) {
+    toast('Upload failed: ' + e.message, 'error');
+  }
+}
+
+// ── Full compose pipeline ──────────────────────────────────────────────────
+async function generateShort() {
+  const sourceClip  = document.getElementById('sourceClipPath').value.trim();
+  const script      = document.getElementById('scriptText').value.trim();
+  const duration    = parseFloat(document.getElementById('clipDuration').value) || 30;
+  const speed       = parseFloat(document.getElementById('voiceSpeed').value);
+  const origVol     = parseFloat(document.getElementById('origVol').value);
+  const voVol       = parseFloat(document.getElementById('voVol').value);
+  const musicVol    = parseFloat(document.getElementById('musicVol').value);
+  const duckMusic   = document.getElementById('duckMusic').checked;
+  const wmEnabled   = document.getElementById('wmEnabled').checked;
+  const wmPos       = document.getElementById('wmPos').value;
+  const wmOpacity   = parseFloat(document.getElementById('wmOpacity').value);
+  const wmFontSize  = parseInt(document.getElementById('wmFontSize').value);
+  const subFontSize = parseInt(document.getElementById('subFontSize').value);
+  const subColor    = document.getElementById('subColor').value;
+  const subPosition = document.getElementById('subPosition').value;
+  const subOutline  = parseInt(document.getElementById('subOutline').value);
+
+  if (!sourceClip) { toast('Please enter a source clip path.', 'error'); return; }
+  if (!script)     { toast('Please generate or write a Hindi script first.', 'error'); return; }
+
+  document.getElementById('btnGenShort').disabled = true;
+  document.getElementById('outputSection').style.display = 'none';
+  setStatus('composeStatus', 'Step 1/3: Generating Hindi voiceover audio…');
+
+  // ── Step 1: Generate TTS audio ────────────────────────────────────────
+  let audioPath, wordTiming;
+  try {
+    const r = await fetch('/api/voiceover/generate-audio', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ text: script, voice_id: selectedVoiceId, speed }),
+    });
+    const j = await r.json();
+    if (!j.success) {
+      setStatus('composeStatus', 'TTS failed: ' + j.error, 'error');
+      toast('Voice generation failed.', 'error');
+      document.getElementById('btnGenShort').disabled = false;
+      return;
+    }
+    audioPath  = j.data.audio_path;
+    wordTiming = j.data.word_timing || [];
+    lastAudioPath  = audioPath;
+    lastWordTiming = wordTiming;
+  } catch(e) {
+    setStatus('composeStatus', 'TTS error: ' + e.message, 'error');
+    document.getElementById('btnGenShort').disabled = false;
+    return;
+  }
+
+  // ── Step 2: Compose ───────────────────────────────────────────────────
+  setStatus('composeStatus', 'Step 2/3: Mixing audio and composing video with FFmpeg…');
+  try {
+    const r = await fetch('/api/voiceover/compose', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        source_clip_path:     sourceClip,
+        voiceover_audio_path: audioPath,
+        music_id:             selectedMusicId,
+        original_vol:         origVol,
+        voiceover_vol:        voVol,
+        music_vol:            musicVol,
+        duck_music:           duckMusic,
+        word_timing:          wordTiming,
+        hindi_script:         script,
+        duration_seconds:     duration,
+        subtitle_style: {
+          font_size: subFontSize, color: subColor,
+          position: subPosition, outline: subOutline, shadow: 1,
+        },
+        watermark_enabled:    wmEnabled,
+        watermark_text:       'KAALDARSHAN',
+        watermark_position:   wmPos,
+        watermark_opacity:    wmOpacity,
+        watermark_fontsize:   wmFontSize,
+      }),
+    });
+    const j = await r.json();
+    if (!j.success) {
+      setStatus('composeStatus', 'Compose failed: ' + j.error, 'error');
+      toast('Video composition failed.', 'error');
+      document.getElementById('btnGenShort').disabled = false;
+      return;
+    }
+
+    currentJobId = j.data.job_id;
+    clearStatus('composeStatus');
+
+    // Show output
+    const vidEl = document.getElementById('outputVideo');
+    vidEl.src   = j.data.output_url + '?t=' + Date.now();
+    document.getElementById('btnDownloadMP4').href = j.data.download_url;
+    document.getElementById('btnDownloadSRT').href = j.data.download_srt_url;
+    document.getElementById('outputSection').style.display = 'block';
+    toast('🎬 Short generated successfully!', 'success');
+
+  } catch(e) {
+    setStatus('composeStatus', 'Error: ' + e.message, 'error');
+  } finally {
+    document.getElementById('btnGenShort').disabled = false;
+  }
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────
+loadVoices();
+loadMusic();
+updateVolLabel('origVolVal',  0.20, 100, '%');
+updateVolLabel('voVolVal',    1.00, 100, '%');
+updateVolLabel('musicVolVal', 0.12, 100, '%');
+</script>
+{% endblock %}

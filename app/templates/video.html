@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% set active_page = 'video' %}
+{% block title %}Video Generator – KAALDARSHAN AI STUDIO{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-video" style="color:var(--gold)"></i> Video Generator</h1>
+    <p>Upload your own clips or use AI video generation APIs</p>
+</div>
+
+<!-- Provider status -->
+<div class="card-dark mb-4" id="providers-card">
+    <h5 style="color:var(--gold);margin-bottom:16px;">Video Generation Providers</h5>
+    <div id="providers-list"><p style="color:var(--text-muted);">Loading providers…</p></div>
+</div>
+
+<!-- Upload clip -->
+<div class="card-dark mb-4">
+    <h5 style="color:var(--gold);margin-bottom:16px;">Upload Video Clip</h5>
+    <p style="color:var(--text-muted);font-size:0.875rem;">Upload MP4, MOV, AVI, or WebM clips (max 100 MB) to use in the Video Editor.</p>
+    <div id="upload-area" style="border:2px dashed var(--border);border-radius:12px;padding:40px;text-align:center;cursor:pointer;transition:border-color 0.2s;"
+         ondragover="event.preventDefault();this.style.borderColor='var(--gold)'"
+         ondragleave="this.style.borderColor='var(--border)'"
+         ondrop="handleDrop(event)">
+        <i class="fas fa-cloud-upload-alt" style="font-size:2.5rem;color:var(--border);"></i>
+        <p style="color:var(--text-muted);margin-top:12px;">Drag & drop a video clip here, or</p>
+        <label class="btn-gold px-4 py-2 mt-2" style="cursor:pointer;">
+            Browse File
+            <input type="file" id="clip-input" accept=".mp4,.mov,.avi,.webm" style="display:none;" onchange="uploadClip(this.files[0])">
+        </label>
+    </div>
+    <div id="upload-progress" style="display:none;margin-top:16px;">
+        <div class="progress" style="height:8px;background:var(--border);border-radius:4px;">
+            <div id="progress-bar" class="progress-bar" style="background:var(--gold);width:0%;border-radius:4px;transition:width 0.3s;"></div>
+        </div>
+        <p id="upload-status" style="color:var(--text-muted);font-size:0.8rem;margin-top:6px;"></p>
+    </div>
+    <div id="upload-error" class="alert-error" style="display:none;margin-top:12px;"></div>
+    <div id="upload-success" class="alert-success" style="display:none;margin-top:12px;"></div>
+</div>
+
+<!-- Uploaded clips list -->
+<div class="card-dark" id="clips-card" style="display:none;">
+    <h5 style="color:var(--gold);margin-bottom:16px;">Uploaded Clips</h5>
+    <div id="clips-list"></div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const uploadedClips = [];
+
+// Load providers
+fetch('/api/video/providers').then(r=>r.json()).then(res=>{
+    const container = document.getElementById('providers-list');
+    if (!res.success) { container.innerHTML = '<p class="alert-error">Failed to load providers</p>'; return; }
+    const html = res.data.providers.map(p=>`
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);">
+            <div>
+                <span style="font-weight:600;">${p.name}</span>
+                <span style="color:var(--text-muted);font-size:0.8rem;margin-left:8px;">${p.description}</span>
+            </div>
+            <span style="font-size:0.75rem;padding:3px 10px;border-radius:20px;${p.configured?'background:rgba(40,167,69,0.2);color:#51cf66;':'background:rgba(193,18,31,0.15);color:#ff6b6b;'}">
+                ${p.configured ? '✓ Configured' : '✗ Not configured'}
+            </span>
+        </div>`).join('');
+    container.innerHTML = html + (res.data.any_configured ? '' : '<p style="color:var(--text-muted);font-size:0.8rem;margin-top:12px;">No video API is configured. Add API keys to your .env file to enable AI video generation. You can still upload and edit your own clips.</p>');
+});
+
+function handleDrop(e) {
+    e.preventDefault();
+    document.getElementById('upload-area').style.borderColor = 'var(--border)';
+    const file = e.dataTransfer.files[0];
+    if (file) uploadClip(file);
+}
+
+async function uploadClip(file) {
+    if (!file) return;
+    document.getElementById('upload-error').style.display = 'none';
+    document.getElementById('upload-success').style.display = 'none';
+    document.getElementById('upload-progress').style.display = 'block';
+    document.getElementById('upload-status').textContent = `Uploading ${file.name}…`;
+
+    const form = new FormData();
+    form.append('clip', file);
+
+    try {
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', '/api/video/upload-clip');
+        xhr.upload.onprogress = e => {
+            if (e.lengthComputable) {
+                const pct = Math.round(e.loaded / e.total * 100);
+                document.getElementById('progress-bar').style.width = pct + '%';
+                document.getElementById('upload-status').textContent = `Uploading… ${pct}%`;
+            }
+        };
+        xhr.onload = () => {
+            document.getElementById('upload-progress').style.display = 'none';
+            const data = JSON.parse(xhr.responseText);
+            if (!data.success) { showUploadError(data.error); return; }
+            const d = data.data;
+            uploadedClips.push(d);
+            document.getElementById('upload-success').textContent = `✓ Uploaded: ${d.filename}`;
+            document.getElementById('upload-success').style.display = 'block';
+            renderClips();
+        };
+        xhr.onerror = () => { document.getElementById('upload-progress').style.display = 'none'; showUploadError('Upload failed.'); };
+        xhr.send(form);
+    } catch(e) {
+        document.getElementById('upload-progress').style.display = 'none';
+        showUploadError(e.message);
+    }
+}
+
+function renderClips() {
+    if (!uploadedClips.length) return;
+    document.getElementById('clips-card').style.display = 'block';
+    document.getElementById('clips-list').innerHTML = uploadedClips.map((c,i)=>`
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);">
+            <span style="font-size:0.875rem;">${c.filename}</span>
+            <div style="display:flex;gap:8px;">
+                <a href="${c.url}" target="_blank" style="color:var(--gold);font-size:0.8rem;">Preview</a>
+                <button onclick="copyPath(${i})" style="background:none;border:none;color:var(--text-muted);font-size:0.8rem;cursor:pointer;">Copy Path</button>
+            </div>
+        </div>`).join('');
+}
+
+function copyPath(i) { navigator.clipboard.writeText(uploadedClips[i].path).then(()=>alert('Path copied!')); }
+function showUploadError(msg) { const b = document.getElementById('upload-error'); b.textContent = msg; b.style.display = 'block'; }
+</script>
+{% endblock %}

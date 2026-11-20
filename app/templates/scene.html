@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% set active_page = 'scene' %}
+{% block title %}Scene Generator – KAALDARSHAN AI STUDIO{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-film" style="color:var(--gold)"></i> Scene Generator</h1>
+    <p>Divide your story into cinematic scenes with full production details</p>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card-dark">
+            <h5 style="color:var(--gold);margin-bottom:20px;">Scene Settings</h5>
+            <div class="mb-3">
+                <label class="label-dark">Story Text *</label>
+                <textarea id="story_text" class="form-control-dark" rows="6" placeholder="Paste your story here…"></textarea>
+            </div>
+            <div class="mb-3">
+                <label class="label-dark">Language</label>
+                <select id="language" class="form-select-dark">
+                    <option value="Hindi">Hindi</option>
+                    <option value="Gujarati">Gujarati</option>
+                    <option value="English">English</option>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="label-dark">Duration</label>
+                <select id="duration" class="form-select-dark">
+                    <option value="30">30 seconds (3 scenes)</option>
+                    <option value="45">45 seconds (3 scenes)</option>
+                    <option value="60" selected>60 seconds (4 scenes)</option>
+                </select>
+            </div>
+            <div class="mb-4">
+                <label class="label-dark">Project ID (optional)</label>
+                <input type="number" id="project_id" class="form-control-dark" placeholder="Leave blank to create new">
+            </div>
+            <button class="btn-gold w-100" onclick="generateScenes()" id="gen-btn">
+                <i class="fas fa-magic me-2"></i> Generate Scenes
+            </button>
+            <div id="error-box" style="display:none;margin-top:12px;" class="alert-error"></div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div id="loading-card" style="display:none;" class="card-dark text-center py-5">
+            <div class="spinner-border" style="color:var(--gold);width:3rem;height:3rem;"></div>
+            <p style="color:var(--text-muted);margin-top:16px;">Dividing story into scenes…</p>
+        </div>
+        <div id="scenes-container"></div>
+        <div class="card-dark" id="placeholder-card">
+            <div class="text-center py-5">
+                <i class="fas fa-film" style="font-size:3rem;color:var(--border);"></i>
+                <p style="color:var(--text-muted);margin-top:16px;">Generated scenes will appear here</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Pre-fill project_id from URL param
+const params = new URLSearchParams(location.search);
+if (params.get('project_id')) document.getElementById('project_id').value = params.get('project_id');
+
+async function generateScenes() {
+    const story_text = document.getElementById('story_text').value.trim();
+    if (!story_text) { showError('Please enter story text.'); return; }
+
+    const language = document.getElementById('language').value;
+    const duration = parseInt(document.getElementById('duration').value);
+    const project_id = document.getElementById('project_id').value || null;
+
+    hideError();
+    document.getElementById('gen-btn').disabled = true;
+    document.getElementById('gen-btn').innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Generating…';
+    document.getElementById('placeholder-card').style.display = 'none';
+    document.getElementById('loading-card').style.display = 'block';
+    document.getElementById('scenes-container').innerHTML = '';
+
+    try {
+        const res = await fetch('/api/scene/generate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ story_text, language, duration, project_id: project_id ? parseInt(project_id) : null })
+        });
+        const data = await res.json();
+        document.getElementById('loading-card').style.display = 'none';
+
+        if (!data.success) { showError(data.error); document.getElementById('placeholder-card').style.display = 'block'; return; }
+
+        renderScenes(data.data.scenes, data.data.project_id);
+    } catch(e) {
+        document.getElementById('loading-card').style.display = 'none';
+        document.getElementById('placeholder-card').style.display = 'block';
+        showError('Network error: ' + e.message);
+    } finally {
+        document.getElementById('gen-btn').disabled = false;
+        document.getElementById('gen-btn').innerHTML = '<i class="fas fa-magic me-2"></i> Generate Scenes';
+    }
+}
+
+function renderScenes(scenes, projectId) {
+    const container = document.getElementById('scenes-container');
+    container.innerHTML = `<p style="color:var(--text-muted);font-size:0.8rem;margin-bottom:12px;">Project #${projectId} · ${scenes.length} scenes</p>`;
+    scenes.forEach(s => {
+        const card = document.createElement('div');
+        card.className = 'card-dark mb-3';
+        card.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                <h6 style="color:var(--gold);margin:0;">Scene ${s.scene_number}: ${s.title}</h6>
+                <span style="font-size:0.75rem;color:var(--text-muted);">${s.duration_seconds}s</span>
+            </div>
+            <div class="mb-2"><span class="label-dark">Voiceover</span><p style="margin:0;">${s.voiceover_script}</p></div>
+            <div class="mb-2"><span class="label-dark">Visual</span><p style="margin:0;color:var(--text-muted);">${s.visual_description}</p></div>
+            <div class="mb-2"><span class="label-dark">Image Prompt</span><p style="margin:0;font-size:0.85rem;color:#8acdff;">${s.image_prompt}</p></div>
+            <div class="row">
+                <div class="col-6"><span class="label-dark">Camera</span><p style="margin:0;font-size:0.8rem;color:var(--text-muted);">${s.camera_movement}</p></div>
+                <div class="col-6"><span class="label-dark">Music</span><p style="margin:0;font-size:0.8rem;color:var(--text-muted);">${s.background_music}</p></div>
+            </div>`;
+        container.appendChild(card);
+    });
+}
+
+function showError(msg) { const b = document.getElementById('error-box'); b.textContent = msg; b.style.display = 'block'; }
+function hideError() { document.getElementById('error-box').style.display = 'none'; }
+</script>
+{% endblock %}

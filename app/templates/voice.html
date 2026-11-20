@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% set active_page = 'voice' %}
+{% block title %}Voice Generator – KAALDARSHAN AI STUDIO{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-microphone" style="color:var(--gold)"></i> Voice Generator</h1>
+    <p>Generate Hindi, Gujarati, and English voiceovers using gTTS</p>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card-dark">
+            <h5 style="color:var(--gold);margin-bottom:20px;">Voice Settings</h5>
+            <div class="mb-3">
+                <label class="label-dark">Voiceover Text * <span style="color:var(--text-muted);">(max 2000 chars)</span></label>
+                <textarea id="text" class="form-control-dark" rows="6" placeholder="Enter voiceover script…" maxlength="2000" oninput="updateCount()"></textarea>
+                <div style="color:var(--text-muted);font-size:0.75rem;text-align:right;margin-top:4px;"><span id="char-count">0</span>/2000</div>
+            </div>
+            <div class="mb-3">
+                <label class="label-dark">Language</label>
+                <select id="language" class="form-select-dark">
+                    <option value="hi">Hindi (हिंदी)</option>
+                    <option value="gu">Gujarati (ગુજરાતી)</option>
+                    <option value="en">English</option>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="label-dark">Voice Gender</label>
+                <select id="gender" class="form-select-dark">
+                    <option value="female">Female</option>
+                    <option value="male">Male</option>
+                </select>
+                <div style="color:var(--text-muted);font-size:0.75rem;margin-top:4px;">Note: gTTS does not support gender selection. Voice is the default Google TTS voice.</div>
+            </div>
+            <div class="mb-3">
+                <label class="label-dark">Speed</label>
+                <select id="speed" class="form-select-dark">
+                    <option value="0.7">Slow (0.7×)</option>
+                    <option value="1.0" selected>Normal (1.0×)</option>
+                    <option value="1.2">Fast (1.2×)</option>
+                </select>
+            </div>
+            <div class="mb-4">
+                <label class="label-dark">Project ID (optional)</label>
+                <input type="number" id="project_id" class="form-control-dark" placeholder="Link to a project">
+            </div>
+            <button class="btn-gold w-100" onclick="generateVoice()" id="gen-btn">
+                <i class="fas fa-microphone me-2"></i> Generate Voice
+            </button>
+            <div id="error-box" style="display:none;margin-top:12px;" class="alert-error"></div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div id="loading-card" style="display:none;" class="card-dark text-center py-5">
+            <div class="spinner-border" style="color:var(--gold);width:3rem;height:3rem;"></div>
+            <p style="color:var(--text-muted);margin-top:16px;">Generating audio…</p>
+        </div>
+        <div id="result-card" style="display:none;" class="card-dark">
+            <h5 style="color:var(--gold);margin-bottom:16px;">Generated Audio</h5>
+            <audio id="audio-player" controls style="width:100%;margin-bottom:16px;accent-color:var(--gold);"></audio>
+            <div class="row mb-3">
+                <div class="col-6">
+                    <div class="label-dark">Provider</div>
+                    <div id="res-provider" style="color:var(--text-muted);font-size:0.875rem;"></div>
+                </div>
+                <div class="col-6">
+                    <div class="label-dark">Estimated Duration</div>
+                    <div id="res-duration" style="color:var(--text-muted);font-size:0.875rem;"></div>
+                </div>
+            </div>
+            <div class="mb-3">
+                <div class="label-dark">Note</div>
+                <div id="res-note" style="color:var(--text-muted);font-size:0.8rem;"></div>
+            </div>
+            <a id="download-link" href="#" class="btn-gold text-decoration-none px-4 py-2" download>
+                <i class="fas fa-download me-1"></i> Download MP3
+            </a>
+        </div>
+        <div id="placeholder-card" class="card-dark">
+            <div class="text-center py-5">
+                <i class="fas fa-microphone" style="font-size:3rem;color:var(--border);"></i>
+                <p style="color:var(--text-muted);margin-top:16px;">Your generated audio will appear here</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function updateCount() { document.getElementById('char-count').textContent = document.getElementById('text').value.length; }
+
+async function generateVoice() {
+    const text = document.getElementById('text').value.trim();
+    if (!text) { showError('Please enter voiceover text.'); return; }
+    const language = document.getElementById('language').value;
+    const gender = document.getElementById('gender').value;
+    const speed = parseFloat(document.getElementById('speed').value);
+    const project_id = document.getElementById('project_id').value || null;
+
+    hideError();
+    document.getElementById('gen-btn').disabled = true;
+    document.getElementById('gen-btn').innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Generating…';
+    document.getElementById('placeholder-card').style.display = 'none';
+    document.getElementById('result-card').style.display = 'none';
+    document.getElementById('loading-card').style.display = 'block';
+
+    try {
+        const res = await fetch('/api/voice/generate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text, language, gender, speed, project_id: project_id ? parseInt(project_id) : null })
+        });
+        const data = await res.json();
+        document.getElementById('loading-card').style.display = 'none';
+        if (!data.success) { showError(data.error); document.getElementById('placeholder-card').style.display = 'block'; return; }
+        const d = data.data;
+        document.getElementById('audio-player').src = d.audio_url;
+        document.getElementById('res-provider').textContent = d.provider;
+        document.getElementById('res-duration').textContent = d.duration_estimate ? d.duration_estimate + ' sec (est.)' : '–';
+        document.getElementById('res-note').textContent = d.note;
+        document.getElementById('download-link').href = d.audio_url;
+        document.getElementById('result-card').style.display = 'block';
+    } catch(e) {
+        document.getElementById('loading-card').style.display = 'none';
+        document.getElementById('placeholder-card').style.display = 'block';
+        showError('Network error: ' + e.message);
+    } finally {
+        document.getElementById('gen-btn').disabled = false;
+        document.getElementById('gen-btn').innerHTML = '<i class="fas fa-microphone me-2"></i> Generate Voice';
+    }
+}
+function showError(msg) { const b = document.getElementById('error-box'); b.textContent = msg; b.style.display = 'block'; }
+function hideError() { document.getElementById('error-box').style.display = 'none'; }
+</script>
+{% endblock %}

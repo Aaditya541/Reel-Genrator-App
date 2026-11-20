@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% set active_page = 'editor' %}
+{% block title %}Video Editor – KAALDARSHAN AI STUDIO{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-cut" style="color:var(--gold)"></i> Video Editor</h1>
+    <p>Combine clips, audio, and watermark using FFmpeg</p>
+</div>
+
+<!-- FFmpeg status -->
+<div id="ffmpeg-banner" class="mb-4" style="padding:12px 16px;border-radius:8px;font-size:0.875rem;"></div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card-dark">
+            <h5 style="color:var(--gold);margin-bottom:20px;">Composition Settings</h5>
+            <div class="mb-3">
+                <label class="label-dark">Project ID *</label>
+                <input type="number" id="project_id" class="form-control-dark" placeholder="Enter project ID">
+            </div>
+            <div class="mb-3">
+                <label class="label-dark">Video Clips (paths, one per line) *</label>
+                <textarea id="clips" class="form-control-dark" rows="4" placeholder="media/clips/clip1.mp4&#10;media/clips/clip2.mp4"></textarea>
+            </div>
+            <div class="mb-3">
+                <label class="label-dark">Audio Path (optional)</label>
+                <input type="text" id="audio_path" class="form-control-dark" placeholder="media/audio/voiceover.mp3">
+            </div>
+            <div class="mb-3">
+                <label class="label-dark">Subtitle Text (optional)</label>
+                <input type="text" id="subtitle_text" class="form-control-dark" placeholder="On-screen subtitle">
+            </div>
+            <div class="card-dark mb-3" style="border-color:var(--border);">
+                <h6 style="color:var(--gold);margin-bottom:12px;">Watermark</h6>
+                <div class="mb-2">
+                    <label class="label-dark">Text</label>
+                    <input type="text" id="wm_text" class="form-control-dark" value="KAALDARSHAN">
+                </div>
+                <div class="mb-2">
+                    <label class="label-dark">Position</label>
+                    <select id="wm_position" class="form-select-dark">
+                        <option value="top-right">Top Right</option>
+                        <option value="top-left">Top Left</option>
+                        <option value="bottom-right">Bottom Right</option>
+                        <option value="bottom-left">Bottom Left</option>
+                        <option value="center">Center</option>
+                    </select>
+                </div>
+                <div class="row">
+                    <div class="col-6">
+                        <label class="label-dark">Opacity (0–1)</label>
+                        <input type="number" id="wm_opacity" class="form-control-dark" value="0.8" min="0" max="1" step="0.1">
+                    </div>
+                    <div class="col-6">
+                        <label class="label-dark">Font Size</label>
+                        <input type="number" id="wm_fontsize" class="form-control-dark" value="36" min="12" max="120">
+                    </div>
+                </div>
+            </div>
+            <button class="btn-gold w-100" onclick="composeVideo()" id="compose-btn">
+                <i class="fas fa-film me-2"></i> Compose Video
+            </button>
+            <div id="error-box" style="display:none;margin-top:12px;" class="alert-error"></div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div id="loading-card" style="display:none;" class="card-dark text-center py-5">
+            <div class="spinner-border" style="color:var(--gold);width:3rem;height:3rem;"></div>
+            <p style="color:var(--text-muted);margin-top:16px;">Composing video with FFmpeg… this may take a few minutes.</p>
+        </div>
+        <div id="result-card" style="display:none;" class="card-dark">
+            <h5 style="color:var(--gold);margin-bottom:16px;">Composed Video</h5>
+            <video id="video-player" controls style="width:100%;border-radius:8px;background:#000;max-height:500px;" playsinline></video>
+            <div class="mt-3">
+                <div class="label-dark">FFmpeg Command Used</div>
+                <pre id="ffmpeg-cmd" style="background:#0A0D18;border:1px solid var(--border);border-radius:8px;padding:12px;font-size:0.75rem;white-space:pre-wrap;color:#8acdff;overflow-x:auto;"></pre>
+            </div>
+            <a id="download-link" href="#" class="btn-gold text-decoration-none px-4 py-2 mt-2 d-inline-block" download>
+                <i class="fas fa-download me-1"></i> Download MP4
+            </a>
+        </div>
+        <div id="placeholder-card" class="card-dark">
+            <div class="text-center py-5">
+                <i class="fas fa-film" style="font-size:3rem;color:var(--border);"></i>
+                <p style="color:var(--text-muted);margin-top:16px;">Your composed video will appear here</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Check FFmpeg status
+fetch('/api/editor/status').then(r=>r.json()).then(data=>{
+    const banner = document.getElementById('ffmpeg-banner');
+    if (data.ffmpeg_available) {
+        banner.style.background = 'rgba(40,167,69,0.15)';
+        banner.style.border = '1px solid #28a745';
+        banner.style.color = '#51cf66';
+        banner.textContent = '✓ FFmpeg is available. Video composition is enabled.';
+    } else {
+        banner.style.background = 'rgba(193,18,31,0.15)';
+        banner.style.border = '1px solid var(--red)';
+        banner.style.color = '#ff6b6b';
+        banner.textContent = '✗ FFmpeg is not installed. Install FFmpeg and add it to your PATH to use the video editor.';
+        document.getElementById('compose-btn').disabled = true;
+    }
+});
+
+async function composeVideo() {
+    const project_id = document.getElementById('project_id').value;
+    const clipsRaw = document.getElementById('clips').value.trim();
+    if (!project_id) { showError('Project ID is required.'); return; }
+    if (!clipsRaw) { showError('At least one clip path is required.'); return; }
+
+    const clips = clipsRaw.split('\n').map(s=>s.trim()).filter(Boolean);
+    const audio_path = document.getElementById('audio_path').value.trim() || null;
+    const subtitle_text = document.getElementById('subtitle_text').value.trim() || '';
+    const watermark = {
+        text: document.getElementById('wm_text').value.trim() || 'KAALDARSHAN',
+        position: document.getElementById('wm_position').value,
+        opacity: parseFloat(document.getElementById('wm_opacity').value),
+        fontsize: parseInt(document.getElementById('wm_fontsize').value)
+    };
+
+    hideError();
+    document.getElementById('compose-btn').disabled = true;
+    document.getElementById('compose-btn').innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Composing…';
+    document.getElementById('placeholder-card').style.display = 'none';
+    document.getElementById('result-card').style.display = 'none';
+    document.getElementById('loading-card').style.display = 'block';
+
+    try {
+        const res = await fetch('/api/editor/compose', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ project_id: parseInt(project_id), clips, audio_path, subtitle_text, watermark })
+        });
+        const data = await res.json();
+        document.getElementById('loading-card').style.display = 'none';
+        if (!data.success) { showError(data.error); document.getElementById('placeholder-card').style.display = 'block'; return; }
+        const d = data.data;
+        document.getElementById('video-player').src = d.output_url;
+        document.getElementById('ffmpeg-cmd').textContent = d.ffmpeg_command;
+        document.getElementById('download-link').href = d.output_url;
+        document.getElementById('result-card').style.display = 'block';
+    } catch(e) {
+        document.getElementById('loading-card').style.display = 'none';
+        document.getElementById('placeholder-card').style.display = 'block';
+        showError('Network error: ' + e.message);
+    } finally {
+        document.getElementById('compose-btn').disabled = false;
+        document.getElementById('compose-btn').innerHTML = '<i class="fas fa-film me-2"></i> Compose Video';
+    }
+}
+function showError(msg) { const b = document.getElementById('error-box'); b.textContent = msg; b.style.display = 'block'; }
+function hideError() { document.getElementById('error-box').style.display = 'none'; }
+</script>
+{% endblock %}
