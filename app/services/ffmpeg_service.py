@@ -112,42 +112,74 @@ class FFmpegService:
 
     def add_watermark(self, video_path, output_path, text='KAALDARSHAN',
                       position='top-right', opacity=0.8, fontsize=36):
-        """Burn a text watermark onto a video. Returns output_path."""
-        # Map position names to drawtext x/y expressions
-        position_map = {
-            'top-right':    'x=w-tw-20:y=20',
-            'top-left':     'x=20:y=20',
-            'bottom-right': 'x=w-tw-20:y=h-th-20',
-            'bottom-left':  'x=20:y=h-th-20',
-            'center':       'x=(w-tw)/2:y=(h-th)/2',
-        }
-        pos_expr = position_map.get(position, position_map['top-right'])
+        """Burn KAALDARSHAN logo image watermark onto a video.
+        Falls back to text watermark if logo PNG is not found."""
 
-        # Build drawtext filter
-        # alpha is set via the fontcolor RGBA value
-        alpha_hex = hex(int(opacity * 255))[2:].zfill(2)
-        drawtext = (
-            f"drawtext=text='{text}':"
-            f"fontsize={fontsize}:"
-            f"fontcolor=white@{opacity}:"
-            f"box=1:boxcolor=black@{opacity * 0.5}:boxborderw=5:"
-            f"{pos_expr}"
-        )
+        import os as _os
+        # Path to logo watermark PNG
+        _base = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+        logo_path = _os.path.join(_base, 'app', 'static', 'assets', 'watermark.png')
 
         os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
 
-        subprocess.run(
-            [
-                'ffmpeg', '-y',
-                '-i', video_path,
-                '-vf', drawtext,
-                '-codec:a', 'copy',
-                output_path,
-            ],
-            capture_output=True,
-            text=True,
-            check=True,
-        )
+        if _os.path.isfile(logo_path):
+            # ── Image watermark overlay ───────────────────────────────────
+            # Scale logo to reasonable size (200px wide for 1080 video)
+            # Position map for overlay filter
+            position_map = {
+                'top-right':    'W-w-20:20',
+                'top-left':     '20:20',
+                'bottom-right': 'W-w-20:H-h-20',
+                'bottom-left':  '20:H-h-20',
+                'center':       '(W-w)/2:(H-h)/2',
+            }
+            pos_expr = position_map.get(position, position_map['top-right'])
+
+            # Scale watermark width to ~18% of video width, keep aspect ratio
+            # Apply opacity via colorchannelmixer alpha
+            filter_complex = (
+                f"[1:v]scale=iw*0.18:-1,"
+                f"colorchannelmixer=aa={opacity}[wm];"
+                f"[0:v][wm]overlay={pos_expr}"
+            )
+            subprocess.run(
+                [
+                    'ffmpeg', '-y',
+                    '-i', video_path,
+                    '-i', logo_path,
+                    '-filter_complex', filter_complex,
+                    '-codec:a', 'copy',
+                    output_path,
+                ],
+                capture_output=True, text=True, check=True,
+            )
+        else:
+            # ── Text watermark fallback ───────────────────────────────────
+            position_map = {
+                'top-right':    'x=w-tw-20:y=20',
+                'top-left':     'x=20:y=20',
+                'bottom-right': 'x=w-tw-20:y=h-th-20',
+                'bottom-left':  'x=20:y=h-th-20',
+                'center':       'x=(w-tw)/2:y=(h-th)/2',
+            }
+            pos_expr = position_map.get(position, position_map['top-right'])
+            drawtext = (
+                f"drawtext=text='{text}':"
+                f"fontsize={fontsize}:"
+                f"fontcolor=white@{opacity}:"
+                f"box=1:boxcolor=black@{opacity * 0.5}:boxborderw=5:"
+                f"{pos_expr}"
+            )
+            subprocess.run(
+                [
+                    'ffmpeg', '-y',
+                    '-i', video_path,
+                    '-vf', drawtext,
+                    '-codec:a', 'copy',
+                    output_path,
+                ],
+                capture_output=True, text=True, check=True,
+            )
         return output_path
 
     def compose_video(self, project_id, clips, audio_path, subtitle_text,

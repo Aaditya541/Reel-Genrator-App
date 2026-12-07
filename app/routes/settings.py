@@ -1,3 +1,12 @@
+"""
+settings.py
+===========
+Settings page and configuration API.
+
+NO PAID APIS ARE USED OR REQUIRED.
+Only free tools are shown here.
+"""
+
 import os
 import subprocess
 import shutil
@@ -24,21 +33,53 @@ def settings_page():
 @settings_bp.route('/api/settings')
 def get_settings():
     try:
-        svc = FFmpegService()
-        ffmpeg_available = svc.is_available()
+        ffmpeg_ok = shutil.which('ffmpeg') is not None
 
-        video_providers = [
+        # TTS status
+        try:
+            import edge_tts  # noqa: F401
+            tts_provider = 'Edge-TTS (free, online)'
+            tts_available = True
+        except ImportError:
+            try:
+                from gtts import gTTS  # noqa: F401
+                tts_provider = 'gTTS (free, Google)'
+                tts_available = True
+            except ImportError:
+                tts_provider = 'None installed'
+                tts_available = False
+
+        # faster-whisper
+        try:
+            from faster_whisper import WhisperModel  # noqa: F401
+            whisper_available = True
+        except ImportError:
+            whisper_available = False
+
+        free_tools = [
             {
-                'name': 'RunwayML',
-                'configured': bool(current_app.config.get('RUNWAYML_API_KEY', '').strip()),
+                'name': 'FFmpeg',
+                'available': ffmpeg_ok,
+                'description': 'Local video processing',
+                'free': True,
             },
             {
-                'name': 'Stability Video',
-                'configured': bool(current_app.config.get('STABILITY_VIDEO_API_KEY', '').strip()),
+                'name': 'Edge-TTS',
+                'available': tts_available,
+                'description': 'Free Hindi TTS (Microsoft)',
+                'free': True,
             },
             {
-                'name': 'Pika Labs',
-                'configured': bool(current_app.config.get('PIKA_API_KEY', '').strip()),
+                'name': 'faster-whisper',
+                'available': whisper_available,
+                'description': 'Local transcription (optional)',
+                'free': True,
+            },
+            {
+                'name': 'Gemini API',
+                'available': bool(current_app.config.get('GEMINI_API_KEY', '').strip()),
+                'description': 'AI script generation (free tier)',
+                'free': True,
             },
         ]
 
@@ -46,10 +87,12 @@ def get_settings():
             'success': True,
             'data': {
                 'model': current_app.config['GEMINI_MODEL'],
-                'tts_provider': 'gTTS',
-                'ffmpeg_available': ffmpeg_available,
-                'gemini_key_configured': bool(current_app.config.get('GEMINI_API_KEY', '').strip()),
-                'video_providers': video_providers,
+                'tts_provider': tts_provider,
+                'ffmpeg_available': ffmpeg_ok,
+                'gemini_key_configured': bool(
+                    current_app.config.get('GEMINI_API_KEY', '').strip()
+                ),
+                'free_tools': free_tools,
             },
         })
     except Exception as e:
@@ -63,7 +106,6 @@ def test_gemini():
         gemini = _get_gemini()
         result = gemini.test_connection()
         latency_ms = result.get('latency_ms', int((time.time() - start) * 1000))
-
         return jsonify({
             'success': result['success'],
             'data': {
@@ -82,21 +124,16 @@ def ffmpeg_status():
         svc = FFmpegService()
         available = svc.is_available()
         version = None
-
         if available:
             try:
                 proc = subprocess.run(
                     ['ffmpeg', '-version'],
-                    capture_output=True,
-                    text=True,
-                    timeout=10,
+                    capture_output=True, text=True, timeout=10,
                 )
-                # First line of output: "ffmpeg version X.Y.Z ..."
                 first_line = proc.stdout.splitlines()[0] if proc.stdout else ''
-                version = first_line.split('Copyright')[0].strip() if first_line else None
+                version = first_line.split('Copyright')[0].strip() or 'Available'
             except Exception:
                 version = 'Available (version unknown)'
-
         return jsonify({'available': available, 'version': version})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500

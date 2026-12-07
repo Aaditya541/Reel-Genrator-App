@@ -1,0 +1,485 @@
+{% extends "base.html" %}
+{% block title %}Create New Video – KAALDARSHAN AI STUDIO{% endblock %}
+{% block page_title %}Create New Video{% endblock %}
+
+{% block content %}
+
+<!-- Wizard Progress Bar -->
+<div class="wizard-progress mb-4">
+  <div class="wizard-step active" id="ws-1">
+    <div class="wizard-step-circle">1</div>
+    <div class="wizard-step-label">Setup</div>
+  </div>
+  <div class="wizard-step" id="ws-2">
+    <div class="wizard-step-circle">2</div>
+    <div class="wizard-step-label">Story</div>
+  </div>
+  <div class="wizard-step" id="ws-3">
+    <div class="wizard-step-circle">3</div>
+    <div class="wizard-step-label">Scenes</div>
+  </div>
+  <div class="wizard-step" id="ws-4">
+    <div class="wizard-step-circle">4</div>
+    <div class="wizard-step-label">Voice</div>
+  </div>
+  <div class="wizard-step" id="ws-5">
+    <div class="wizard-step-circle">5</div>
+    <div class="wizard-step-label">Compose</div>
+  </div>
+</div>
+
+<!-- ───── STEP 1: Setup ───── -->
+<div class="wizard-panel" id="panel-1">
+  <div class="kd-card">
+    <div class="card-header-gold mb-4"><i class="fas fa-sliders-h"></i> Step 1: Video Setup</div>
+    <div class="row g-4">
+      <div class="col-md-4">
+        <label class="label-dark">Category *</label>
+        <select id="w-category" class="form-select-dark">
+          <option value="">Select category…</option>
+          <option value="Lord Jagannath Stories">Lord Jagannath Stories</option>
+          <option value="Hindu Mythology">Hindu Mythology</option>
+          <option value="Historical Stories">Historical Stories</option>
+          <option value="Science Facts">Science Facts</option>
+          <option value="Space Mysteries">Space Mysteries</option>
+          <option value="Animal Facts">Animal Facts</option>
+          <option value="Motivational Stories">Motivational Stories</option>
+          <option value="Horror and Mystery">Horror and Mystery</option>
+          <option value="Educational Stories">Educational Stories</option>
+          <option value="Amazing Facts">Amazing Facts</option>
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="label-dark">Language *</label>
+        <div class="lang-btn-group" id="w-lang-group">
+          <button class="lang-btn active" data-value="Hindi">🇮🇳 Hindi</button>
+          <button class="lang-btn" data-value="Gujarati">🇮🇳 Gujarati</button>
+          <button class="lang-btn" data-value="English">🇬🇧 English</button>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <label class="label-dark">Duration *</label>
+        <div class="duration-btn-group" id="w-dur-group">
+          <button class="duration-btn" data-value="30">30s</button>
+          <button class="duration-btn active" data-value="45">45s</button>
+          <button class="duration-btn" data-value="60">60s</button>
+        </div>
+      </div>
+      <div class="col-12">
+        <label class="label-dark">Custom Topic (optional)</label>
+        <input type="text" id="w-topic" class="form-control-dark" placeholder="e.g. Lord Vishnu and Garuda — leave blank to auto-generate">
+      </div>
+    </div>
+  </div>
+  <div class="d-flex justify-content-end mt-3">
+    <button class="btn-gold" onclick="goStep(2)">
+      Next <i class="fas fa-arrow-right ms-1"></i>
+    </button>
+  </div>
+</div>
+
+<!-- ───── STEP 2: Story ───── -->
+<div class="wizard-panel" id="panel-2" style="display:none;">
+  <div class="kd-card">
+    <div class="card-header-gold mb-3"><i class="fas fa-book-open"></i> Step 2: Generate Story</div>
+    <p class="text-muted-kd fs-sm mb-3">Gemini AI will write an original story for your selected category and language.</p>
+    <button class="btn-gold" id="btn-gen-story" onclick="generateStory()">
+      <i class="fas fa-magic"></i> Generate Story
+    </button>
+    <div id="story-loading" style="display:none;" class="loading-state">
+      <div class="spinner-gold mx-auto"></div>
+      <p class="text-muted-kd mt-2">Writing story with Gemini AI…</p>
+    </div>
+    <div id="story-result" style="display:none;" class="mt-4">
+      <h5 id="story-title-out" class="text-gold mb-2"></h5>
+      <div class="kd-card mb-3" style="border-color:rgba(212,175,55,0.2);">
+        <div class="label-dark">Hook</div>
+        <p id="story-hook-out" class="text-muted-kd fs-sm" style="font-style:italic;"></p>
+      </div>
+      <div class="kd-card mb-3">
+        <div class="label-dark">Story</div>
+        <p id="story-text-out" style="line-height:1.75; white-space:pre-wrap;"></p>
+      </div>
+      <div class="kd-card">
+        <div class="label-dark">Moral</div>
+        <p id="story-moral-out" class="text-muted-kd" style="font-style:italic;"></p>
+      </div>
+    </div>
+    <div id="story-error" class="alert-error mt-3" style="display:none;"></div>
+  </div>
+  <div class="d-flex justify-content-between mt-3">
+    <button class="btn-ghost" onclick="goStep(1)"><i class="fas fa-arrow-left me-1"></i> Back</button>
+    <button class="btn-gold" id="btn-next-2" onclick="goStep(3)" disabled>
+      Next <i class="fas fa-arrow-right ms-1"></i>
+    </button>
+  </div>
+</div>
+
+<!-- ───── STEP 3: Scenes ───── -->
+<div class="wizard-panel" id="panel-3" style="display:none;">
+  <div class="kd-card">
+    <div class="card-header-gold mb-3"><i class="fas fa-layer-group"></i> Step 3: Generate Scenes</div>
+    <p class="text-muted-kd fs-sm mb-3">The story will be divided into production-ready scenes with image prompts.</p>
+    <button class="btn-gold" id="btn-gen-scenes" onclick="generateScenes()">
+      <i class="fas fa-magic"></i> Generate Scenes
+    </button>
+    <div id="scenes-loading" style="display:none;" class="loading-state">
+      <div class="spinner-gold mx-auto"></div>
+      <p class="text-muted-kd mt-2">Dividing story into scenes…</p>
+    </div>
+    <div id="scenes-result" style="display:none;" class="mt-4">
+      <div id="scenes-cards"></div>
+    </div>
+    <div id="scenes-error" class="alert-error mt-3" style="display:none;"></div>
+  </div>
+  <div class="d-flex justify-content-between mt-3">
+    <button class="btn-ghost" onclick="goStep(2)"><i class="fas fa-arrow-left me-1"></i> Back</button>
+    <button class="btn-gold" id="btn-next-3" onclick="goStep(4)" disabled>
+      Next <i class="fas fa-arrow-right ms-1"></i>
+    </button>
+  </div>
+</div>
+
+<!-- ───── STEP 4: Voice ───── -->
+<div class="wizard-panel" id="panel-4" style="display:none;">
+  <div class="kd-card">
+    <div class="card-header-gold mb-3"><i class="fas fa-microphone"></i> Step 4: Generate Voice</div>
+    <p class="text-muted-kd fs-sm mb-3">Your story text will be converted to a voiceover using gTTS.</p>
+    <button class="btn-gold" id="btn-gen-voice" onclick="generateVoice()">
+      <i class="fas fa-microphone"></i> Generate Voice
+    </button>
+    <div id="voice-loading" style="display:none;" class="loading-state">
+      <div class="spinner-gold mx-auto"></div>
+      <p class="text-muted-kd mt-2">Generating audio…</p>
+    </div>
+    <div id="voice-result" style="display:none;" class="mt-4">
+      <div class="label-dark mb-2">Generated Audio</div>
+      <audio id="wizard-audio" controls class="kd-audio-player mb-3"></audio>
+      <p id="voice-note" class="text-muted-kd fs-sm"></p>
+      <a id="voice-dl" href="#" class="btn-outline-gold" download>
+        <i class="fas fa-download"></i> Download MP3
+      </a>
+    </div>
+    <div id="voice-error" class="alert-error mt-3" style="display:none;"></div>
+  </div>
+  <div class="d-flex justify-content-between mt-3">
+    <button class="btn-ghost" onclick="goStep(3)"><i class="fas fa-arrow-left me-1"></i> Back</button>
+    <button class="btn-gold" id="btn-next-4" onclick="goStep(5)" disabled>
+      Next <i class="fas fa-arrow-right ms-1"></i>
+    </button>
+  </div>
+</div>
+
+<!-- ───── STEP 5: Compose ───── -->
+<div class="wizard-panel" id="panel-5" style="display:none;">
+  <div class="kd-card">
+    <div class="card-header-gold mb-3"><i class="fas fa-film"></i> Step 5: Compose Video</div>
+    <div class="alert-info mb-3">
+      <i class="fas fa-info-circle me-2"></i>
+      Video composition requires FFmpeg and uploaded video clips. Add clip paths below, one per line. The generated voiceover will be automatically included if available.
+    </div>
+    <div class="mb-3">
+      <label class="label-dark">Video Clip Paths (one per line) *</label>
+      <textarea id="w-clips" class="form-control-dark" rows="4" placeholder="media/clips/clip1.mp4&#10;media/clips/clip2.mp4"></textarea>
+    </div>
+    <div class="mb-3">
+      <label class="label-dark">Watermark Text</label>
+      <input type="text" id="w-wm-text" class="form-control-dark" value="KAALDARSHAN">
+    </div>
+    <button class="btn-gold" id="btn-compose" onclick="composeVideo()">
+      <i class="fas fa-clapperboard"></i> Compose Video
+    </button>
+    <div id="compose-loading" style="display:none;" class="loading-state">
+      <div class="spinner-gold mx-auto"></div>
+      <p class="text-muted-kd mt-2">Composing with FFmpeg… this may take a few minutes.</p>
+    </div>
+    <div id="compose-result" style="display:none;" class="mt-4">
+      <div class="label-dark mb-2">Final Video</div>
+      <video id="wizard-video" controls class="w-100 rounded mb-3" style="max-height:400px;background:#000;"></video>
+      <a id="compose-dl" href="#" class="btn-gold" download>
+        <i class="fas fa-download"></i> Download MP4
+      </a>
+    </div>
+    <div id="compose-error" class="alert-error mt-3" style="display:none;"></div>
+  </div>
+  <div class="d-flex justify-content-between mt-3">
+    <button class="btn-ghost" onclick="goStep(4)"><i class="fas fa-arrow-left me-1"></i> Back</button>
+    <a href="/projects" class="btn-outline-gold">
+      <i class="fas fa-folder-open"></i> View Projects
+    </a>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ── Wizard State ───────────────────────────────────────────────
+const wState = {
+  step:       1,
+  category:   '',
+  language:   'Hindi',
+  duration:   45,
+  topic:      '',
+  projectId:  null,
+  storyText:  '',
+  audioPath:  null,
+  audioUrl:   null,
+};
+
+// ── Button Group Helpers ───────────────────────────────────────
+document.querySelectorAll('#w-lang-group .lang-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#w-lang-group .lang-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    wState.language = btn.dataset.value;
+  });
+});
+
+document.querySelectorAll('#w-dur-group .duration-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#w-dur-group .duration-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    wState.duration = parseInt(btn.dataset.value, 10);
+  });
+});
+
+// ── Step Navigation ────────────────────────────────────────────
+function goStep(n) {
+  if (n === 2) {
+    // Validate step 1
+    const cat = document.getElementById('w-category').value;
+    if (!cat) { showToast('Please select a category.', 'warning'); return; }
+    wState.category = cat;
+    wState.topic    = document.getElementById('w-topic').value.trim();
+  }
+
+  // Hide all panels
+  document.querySelectorAll('.wizard-panel').forEach(p => p.style.display = 'none');
+  document.getElementById('panel-' + n).style.display = 'block';
+
+  // Update wizard steps
+  for (let i = 1; i <= 5; i++) {
+    const ws = document.getElementById('ws-' + i);
+    ws.classList.remove('active', 'completed');
+    if (i < n)  ws.classList.add('completed');
+    if (i === n) ws.classList.add('active');
+  }
+
+  wState.step = n;
+}
+
+// ── Step 2: Generate Story ─────────────────────────────────────
+async function generateStory() {
+  const btn = document.getElementById('btn-gen-story');
+  btn.disabled = true;
+  document.getElementById('story-loading').style.display = 'block';
+  document.getElementById('story-result').style.display  = 'none';
+  document.getElementById('story-error').style.display   = 'none';
+
+  try {
+    const res = await fetch('/api/story/generate', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({
+        category:     wState.category,
+        language:     wState.language,
+        duration:     wState.duration,
+        custom_topic: wState.topic || undefined,
+      }),
+    });
+    const data = await res.json();
+
+    if (!data.success) throw new Error(data.error);
+
+    const d = data.data;
+    wState.projectId = d.project_id;
+    wState.storyText = d.story;
+
+    document.getElementById('story-title-out').textContent = d.title;
+    document.getElementById('story-hook-out').textContent  = d.hook;
+    document.getElementById('story-text-out').textContent  = d.story;
+    document.getElementById('story-moral-out').textContent = d.moral;
+    document.getElementById('story-result').style.display  = 'block';
+    document.getElementById('btn-next-2').disabled         = false;
+    showToast('Story generated!', 'success');
+  } catch (e) {
+    const err = document.getElementById('story-error');
+    err.textContent = e.message;
+    err.style.display = 'block';
+    showToast('Story generation failed: ' + e.message, 'error');
+  } finally {
+    btn.disabled = false;
+    document.getElementById('story-loading').style.display = 'none';
+  }
+}
+
+// ── Step 3: Generate Scenes ────────────────────────────────────
+async function generateScenes() {
+  if (!wState.storyText) { showToast('Generate a story first.', 'warning'); return; }
+
+  const btn = document.getElementById('btn-gen-scenes');
+  btn.disabled = true;
+  document.getElementById('scenes-loading').style.display = 'block';
+  document.getElementById('scenes-result').style.display  = 'none';
+  document.getElementById('scenes-error').style.display   = 'none';
+
+  try {
+    const res = await fetch('/api/scene/generate', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({
+        story_text: wState.storyText,
+        language:   wState.language,
+        duration:   wState.duration,
+        project_id: wState.projectId,
+      }),
+    });
+    const data = await res.json();
+
+    if (!data.success) throw new Error(data.error);
+
+    const scenes = data.data.scenes || [];
+    if (data.data.project_id) wState.projectId = data.data.project_id;
+
+    const html = scenes.map(s => `
+      <div class="scene-card">
+        <div class="scene-card-header">
+          <div class="badge-scene">${s.scene_number}</div>
+          <span class="scene-card-title">${escapeHtml(s.title || '')}</span>
+          <span class="badge-duration ms-auto">${s.duration_seconds}s</span>
+        </div>
+        <div class="scene-detail-row">
+          <span class="scene-detail-label">Voiceover</span>
+          <span class="scene-detail-value">${escapeHtml(s.voiceover_script || '')}</span>
+        </div>
+        <div class="scene-detail-row">
+          <span class="scene-detail-label">Visual</span>
+          <span class="scene-detail-value">${escapeHtml(s.visual_description || '')}</span>
+        </div>
+        <div class="scene-detail-row">
+          <span class="scene-detail-label">Image Prompt</span>
+          <span class="scene-detail-value" style="color:#a5d6ff;font-family:monospace;">${escapeHtml(s.image_prompt || '')}</span>
+        </div>
+        <div class="scene-detail-row">
+          <span class="scene-detail-label">Camera</span>
+          <span class="scene-detail-value">${escapeHtml(s.camera_movement || '')}</span>
+        </div>
+        <div class="scene-detail-row">
+          <span class="scene-detail-label">Music</span>
+          <span class="scene-detail-value">${escapeHtml(s.background_music || '')}</span>
+        </div>
+      </div>`).join('');
+
+    document.getElementById('scenes-cards').innerHTML = html;
+    document.getElementById('scenes-result').style.display = 'block';
+    document.getElementById('btn-next-3').disabled = false;
+    showToast(scenes.length + ' scenes generated!', 'success');
+  } catch (e) {
+    const err = document.getElementById('scenes-error');
+    err.textContent = e.message;
+    err.style.display = 'block';
+    showToast('Scene generation failed: ' + e.message, 'error');
+  } finally {
+    btn.disabled = false;
+    document.getElementById('scenes-loading').style.display = 'none';
+  }
+}
+
+// ── Step 4: Generate Voice ─────────────────────────────────────
+async function generateVoice() {
+  if (!wState.storyText) { showToast('Story text is required.', 'warning'); return; }
+
+  const langMap = { 'Hindi': 'hi', 'Gujarati': 'gu', 'English': 'en' };
+  const btn = document.getElementById('btn-gen-voice');
+  btn.disabled = true;
+  document.getElementById('voice-loading').style.display = 'block';
+  document.getElementById('voice-result').style.display  = 'none';
+  document.getElementById('voice-error').style.display   = 'none';
+
+  try {
+    const res = await fetch('/api/voice/generate', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({
+        text:       wState.storyText.substring(0, 2000),
+        language:   langMap[wState.language] || 'hi',
+        speed:      1.0,
+        project_id: wState.projectId,
+      }),
+    });
+    const data = await res.json();
+
+    if (!data.success) throw new Error(data.error);
+
+    const d = data.data;
+    wState.audioUrl  = d.audio_url;
+    wState.audioPath = d.file_path;
+
+    document.getElementById('wizard-audio').src = d.audio_url;
+    document.getElementById('voice-note').textContent = d.note || '';
+    document.getElementById('voice-dl').href = d.audio_url;
+    document.getElementById('voice-result').style.display = 'block';
+    document.getElementById('btn-next-4').disabled = false;
+    showToast('Voice generated!', 'success');
+  } catch (e) {
+    const err = document.getElementById('voice-error');
+    err.textContent = e.message;
+    err.style.display = 'block';
+    showToast('Voice generation failed: ' + e.message, 'error');
+  } finally {
+    btn.disabled = false;
+    document.getElementById('voice-loading').style.display = 'none';
+  }
+}
+
+// ── Step 5: Compose Video ──────────────────────────────────────
+async function composeVideo() {
+  const clipsRaw = document.getElementById('w-clips').value.trim();
+  if (!clipsRaw) { showToast('Enter at least one clip path.', 'warning'); return; }
+  if (!wState.projectId) { showToast('No project ID — complete steps 2–4 first.', 'warning'); return; }
+
+  const clips = clipsRaw.split('\n').map(s => s.trim()).filter(Boolean);
+  const btn   = document.getElementById('btn-compose');
+  btn.disabled = true;
+  document.getElementById('compose-loading').style.display = 'block';
+  document.getElementById('compose-result').style.display  = 'none';
+  document.getElementById('compose-error').style.display   = 'none';
+
+  try {
+    const res = await fetch('/api/editor/compose', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({
+        project_id:  wState.projectId,
+        clips,
+        audio_path:  wState.audioPath || null,
+        watermark: {
+          text:     document.getElementById('w-wm-text').value.trim() || 'KAALDARSHAN',
+          position: 'top-right',
+          opacity:  0.8,
+          fontsize: 36,
+        },
+      }),
+    });
+    const data = await res.json();
+
+    if (!data.success) throw new Error(data.error);
+
+    const d = data.data;
+    document.getElementById('wizard-video').src = d.output_url;
+    document.getElementById('compose-dl').href  = d.output_url;
+    document.getElementById('compose-result').style.display = 'block';
+    showToast('Video composed!', 'success');
+  } catch (e) {
+    const err = document.getElementById('compose-error');
+    err.textContent = e.message;
+    err.style.display = 'block';
+    showToast('Composition failed: ' + e.message, 'error');
+  } finally {
+    btn.disabled = false;
+    document.getElementById('compose-loading').style.display = 'none';
+  }
+}
+</script>
+{% endblock %}

@@ -1,131 +1,236 @@
 {% extends "base.html" %}
 {% set active_page = 'video' %}
 {% block title %}Video Generator – KAALDARSHAN AI STUDIO{% endblock %}
+{% block page_title %}Video Generator{% endblock %}
 
 {% block content %}
 <div class="page-header">
-    <h1><i class="fas fa-video" style="color:var(--gold)"></i> Video Generator</h1>
-    <p>Upload your own clips or use AI video generation APIs</p>
+  <h1><i class="fas fa-video" style="color:var(--gold)"></i> Video Generator</h1>
+  <p style="color:var(--text-muted);font-size:.85rem">
+    Upload your own clips and use the free local tools below.
+    No paid APIs required.
+  </p>
 </div>
 
-<!-- Provider status -->
-<div class="card-dark mb-4" id="providers-card">
-    <h5 style="color:var(--gold);margin-bottom:16px;">Video Generation Providers</h5>
-    <div id="providers-list"><p style="color:var(--text-muted);">Loading providers…</p></div>
+<!-- ── Free tools only notice ───────────────────────────────── -->
+<div style="background:rgba(212,175,55,.07);border:1px solid rgba(212,175,55,.22);
+            border-radius:8px;padding:12px 18px;margin-bottom:20px;font-size:.82rem;
+            color:var(--text-muted)">
+  <i class="fas fa-check-circle" style="color:var(--gold)"></i>
+  <strong style="color:var(--gold)">100% Free &amp; Local:</strong>
+  This tool uses <strong>FFmpeg</strong> (local), <strong>Edge-TTS</strong> (free),
+  <strong>gTTS</strong> (free) and optionally <strong>Gemini free tier</strong>.
+  &nbsp;|&nbsp;
+  <a href="/autoclipper" style="color:var(--gold)">
+    <i class="fas fa-scissors"></i> Use AI AutoClipper to auto-generate Shorts →
+  </a>
 </div>
 
-<!-- Upload clip -->
+<!-- ── Free tools status ────────────────────────────────────── -->
 <div class="card-dark mb-4">
-    <h5 style="color:var(--gold);margin-bottom:16px;">Upload Video Clip</h5>
-    <p style="color:var(--text-muted);font-size:0.875rem;">Upload MP4, MOV, AVI, or WebM clips (max 100 MB) to use in the Video Editor.</p>
-    <div id="upload-area" style="border:2px dashed var(--border);border-radius:12px;padding:40px;text-align:center;cursor:pointer;transition:border-color 0.2s;"
-         ondragover="event.preventDefault();this.style.borderColor='var(--gold)'"
-         ondragleave="this.style.borderColor='var(--border)'"
-         ondrop="handleDrop(event)">
-        <i class="fas fa-cloud-upload-alt" style="font-size:2.5rem;color:var(--border);"></i>
-        <p style="color:var(--text-muted);margin-top:12px;">Drag & drop a video clip here, or</p>
-        <label class="btn-gold px-4 py-2 mt-2" style="cursor:pointer;">
-            Browse File
-            <input type="file" id="clip-input" accept=".mp4,.mov,.avi,.webm" style="display:none;" onchange="uploadClip(this.files[0])">
-        </label>
-    </div>
-    <div id="upload-progress" style="display:none;margin-top:16px;">
-        <div class="progress" style="height:8px;background:var(--border);border-radius:4px;">
-            <div id="progress-bar" class="progress-bar" style="background:var(--gold);width:0%;border-radius:4px;transition:width 0.3s;"></div>
-        </div>
-        <p id="upload-status" style="color:var(--text-muted);font-size:0.8rem;margin-top:6px;"></p>
-    </div>
-    <div id="upload-error" class="alert-error" style="display:none;margin-top:12px;"></div>
-    <div id="upload-success" class="alert-success" style="display:none;margin-top:12px;"></div>
+  <h5 style="color:var(--gold);margin-bottom:16px">
+    <i class="fas fa-tools"></i> Free Local Tools Status
+  </h5>
+  <div id="tools-list">
+    <p style="color:var(--text-muted);font-size:.85rem">
+      <span style="display:inline-block;width:16px;height:16px;border:2px solid rgba(212,175,55,.3);
+            border-top-color:var(--gold);border-radius:50%;animation:spin .7s linear infinite;
+            vertical-align:middle;margin-right:8px"></span>
+      Checking tools…
+    </p>
+  </div>
 </div>
 
-<!-- Uploaded clips list -->
-<div class="card-dark" id="clips-card" style="display:none;">
-    <h5 style="color:var(--gold);margin-bottom:16px;">Uploaded Clips</h5>
-    <div id="clips-list"></div>
+<!-- ── Upload clip ───────────────────────────────────────────── -->
+<div class="card-dark mb-4">
+  <h5 style="color:var(--gold);margin-bottom:6px">
+    <i class="fas fa-upload"></i> Upload Video Clip
+  </h5>
+  <p style="color:var(--text-muted);font-size:.82rem;margin-bottom:16px">
+    Upload a clip (MP4, MOV, AVI, WebM · max 100 MB) to use in the
+    <a href="/editor" style="color:var(--gold)">Video Editor</a> or
+    <a href="/autoclipper" style="color:var(--gold)">AI AutoClipper</a>.
+  </p>
+
+  <div id="upload-area"
+       style="border:2px dashed var(--border);border-radius:12px;padding:40px;
+              text-align:center;cursor:pointer;transition:border-color .2s"
+       ondragover="event.preventDefault();this.style.borderColor='var(--gold)'"
+       ondragleave="this.style.borderColor='var(--border)'"
+       ondrop="handleDrop(event)">
+    <i class="fas fa-cloud-upload-alt" style="font-size:2.5rem;color:var(--border)"></i>
+    <p style="color:var(--text-muted);margin-top:12px">Drag &amp; drop a video clip here, or</p>
+    <label class="btn-gold px-4 py-2 mt-2" style="cursor:pointer;display:inline-block">
+      Browse File
+      <input type="file" id="clip-input" accept=".mp4,.mov,.avi,.webm"
+             style="display:none" onchange="uploadClip(this.files[0])">
+    </label>
+  </div>
+
+  <div id="upload-progress" style="display:none;margin-top:16px">
+    <div style="background:var(--border);border-radius:4px;height:8px;overflow:hidden">
+      <div id="progress-bar"
+           style="background:var(--gold);width:0%;height:100%;border-radius:4px;transition:width .3s"></div>
+    </div>
+    <p id="upload-status" style="color:var(--text-muted);font-size:.8rem;margin-top:6px"></p>
+  </div>
+
+  <div id="upload-error"
+       style="display:none;margin-top:12px;background:rgba(193,18,31,.12);border:1px solid var(--red);
+              color:#ff6b6b;border-radius:8px;padding:10px 14px;font-size:.85rem"></div>
+  <div id="upload-success"
+       style="display:none;margin-top:12px;background:rgba(40,167,69,.12);border:1px solid #28a745;
+              color:#51cf66;border-radius:8px;padding:10px 14px;font-size:.85rem"></div>
 </div>
+
+<!-- ── Uploaded clips list ───────────────────────────────────── -->
+<div class="card-dark" id="clips-card" style="display:none">
+  <h5 style="color:var(--gold);margin-bottom:16px">
+    <i class="fas fa-film"></i> Uploaded Clips
+  </h5>
+  <div id="clips-list"></div>
+</div>
+
+<style>
+@keyframes spin { to { transform:rotate(360deg) } }
+</style>
 {% endblock %}
 
 {% block extra_scripts %}
 <script>
 const uploadedClips = [];
 
-// Load providers
-fetch('/api/video/providers').then(r=>r.json()).then(res=>{
-    const container = document.getElementById('providers-list');
-    if (!res.success) { container.innerHTML = '<p class="alert-error">Failed to load providers</p>'; return; }
-    const html = res.data.providers.map(p=>`
-        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);">
-            <div>
-                <span style="font-weight:600;">${p.name}</span>
-                <span style="color:var(--text-muted);font-size:0.8rem;margin-left:8px;">${p.description}</span>
-            </div>
-            <span style="font-size:0.75rem;padding:3px 10px;border-radius:20px;${p.configured?'background:rgba(40,167,69,0.2);color:#51cf66;':'background:rgba(193,18,31,0.15);color:#ff6b6b;'}">
-                ${p.configured ? '✓ Configured' : '✗ Not configured'}
-            </span>
-        </div>`).join('');
-    container.innerHTML = html + (res.data.any_configured ? '' : '<p style="color:var(--text-muted);font-size:0.8rem;margin-top:12px;">No video API is configured. Add API keys to your .env file to enable AI video generation. You can still upload and edit your own clips.</p>');
-});
+// ── Load free tools status ────────────────────────────────────
+fetch('/api/video/tools-status')
+  .then(r => r.json())
+  .then(res => {
+    const container = document.getElementById('tools-list');
+    if (!res.success) {
+      container.innerHTML = '<p style="color:#ff6b6b">Failed to check tools.</p>';
+      return;
+    }
+    const { tools, all_required_available, message } = res.data;
 
+    const statusBadge = all_required_available
+      ? '<span style="background:rgba(40,167,69,.15);color:#51cf66;padding:3px 12px;border-radius:12px;font-size:.75rem;font-weight:600">✓ All required tools ready</span>'
+      : '<span style="background:rgba(193,18,31,.15);color:#ff6b6b;padding:3px 12px;border-radius:12px;font-size:.75rem;font-weight:600">⚠ Setup needed</span>';
+
+    const rows = tools.map(t => {
+      const ok = t.status === 'available';
+      const color = ok ? '#51cf66' : (t.status === 'not installed' ? '#fbbf24' : '#ff6b6b');
+      const icon  = ok ? 'fa-check-circle' : (t.status === 'not installed' ? 'fa-exclamation-circle' : 'fa-times-circle');
+      const badge = `<span style="color:${color}"><i class="fas ${icon}"></i> ${t.status}</span>`;
+      const freeBadge = '<span style="background:rgba(40,167,69,.12);color:#51cf66;padding:1px 7px;border-radius:8px;font-size:.68rem;font-weight:600;margin-left:6px">FREE</span>';
+      const installTip = (!ok && t.install)
+        ? `<div style="font-size:.72rem;color:#fbbf24;margin-top:3px"><i class="fas fa-terminal"></i> <code style="background:#0a0d18;padding:1px 5px;border-radius:3px">${t.install}</code></div>`
+        : '';
+      return `
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;
+                    padding:10px 0;border-bottom:1px solid var(--border)">
+          <div>
+            <span style="font-weight:600;font-size:.875rem">${t.name}</span>
+            ${freeBadge}
+            <span style="color:var(--text-muted);font-size:.78rem;margin-left:8px">${t.description}</span>
+            ${installTip}
+          </div>
+          <div style="white-space:nowrap;margin-left:12px">${badge}</div>
+        </div>`;
+    }).join('');
+
+    container.innerHTML = `
+      <div style="margin-bottom:14px">${statusBadge}
+        <span style="color:var(--text-muted);font-size:.8rem;margin-left:10px">${message}</span>
+      </div>
+      ${rows}
+      <div style="margin-top:16px;padding:10px 14px;background:rgba(212,175,55,.06);
+                  border-radius:8px;font-size:.8rem;color:var(--text-muted)">
+        <i class="fas fa-info-circle" style="color:var(--gold)"></i>
+        <strong style="color:var(--gold)">Want automatic AI Shorts?</strong>
+        Use the
+        <a href="/autoclipper" style="color:var(--gold)">
+          <i class="fas fa-scissors"></i> AI AutoClipper
+        </a>
+        — upload a long video and get highlights with Hindi voiceover automatically.
+      </div>`;
+  })
+  .catch(() => {
+    document.getElementById('tools-list').innerHTML =
+      '<p style="color:#ff6b6b;font-size:.85rem">Could not check tool status.</p>';
+  });
+
+// ── Upload ────────────────────────────────────────────────────
 function handleDrop(e) {
-    e.preventDefault();
-    document.getElementById('upload-area').style.borderColor = 'var(--border)';
-    const file = e.dataTransfer.files[0];
-    if (file) uploadClip(file);
+  e.preventDefault();
+  document.getElementById('upload-area').style.borderColor = 'var(--border)';
+  if (e.dataTransfer.files[0]) uploadClip(e.dataTransfer.files[0]);
 }
 
 async function uploadClip(file) {
-    if (!file) return;
-    document.getElementById('upload-error').style.display = 'none';
-    document.getElementById('upload-success').style.display = 'none';
-    document.getElementById('upload-progress').style.display = 'block';
-    document.getElementById('upload-status').textContent = `Uploading ${file.name}…`;
+  if (!file) return;
+  document.getElementById('upload-error').style.display   = 'none';
+  document.getElementById('upload-success').style.display = 'none';
+  document.getElementById('upload-progress').style.display = 'block';
+  document.getElementById('upload-status').textContent = `Uploading ${file.name}…`;
 
-    const form = new FormData();
-    form.append('clip', file);
+  const form = new FormData();
+  form.append('clip', file);
 
-    try {
-        const xhr = new XMLHttpRequest();
-        xhr.open('POST', '/api/video/upload-clip');
-        xhr.upload.onprogress = e => {
-            if (e.lengthComputable) {
-                const pct = Math.round(e.loaded / e.total * 100);
-                document.getElementById('progress-bar').style.width = pct + '%';
-                document.getElementById('upload-status').textContent = `Uploading… ${pct}%`;
-            }
-        };
-        xhr.onload = () => {
-            document.getElementById('upload-progress').style.display = 'none';
-            const data = JSON.parse(xhr.responseText);
-            if (!data.success) { showUploadError(data.error); return; }
-            const d = data.data;
-            uploadedClips.push(d);
-            document.getElementById('upload-success').textContent = `✓ Uploaded: ${d.filename}`;
-            document.getElementById('upload-success').style.display = 'block';
-            renderClips();
-        };
-        xhr.onerror = () => { document.getElementById('upload-progress').style.display = 'none'; showUploadError('Upload failed.'); };
-        xhr.send(form);
-    } catch(e) {
-        document.getElementById('upload-progress').style.display = 'none';
-        showUploadError(e.message);
+  const xhr = new XMLHttpRequest();
+  xhr.open('POST', '/api/video/upload-clip');
+
+  xhr.upload.onprogress = e => {
+    if (e.lengthComputable) {
+      const pct = Math.round(e.loaded / e.total * 100);
+      document.getElementById('progress-bar').style.width = pct + '%';
+      document.getElementById('upload-status').textContent = `Uploading… ${pct}%`;
     }
+  };
+
+  xhr.onload = () => {
+    document.getElementById('upload-progress').style.display = 'none';
+    try {
+      const data = JSON.parse(xhr.responseText);
+      if (!data.success) { showErr(data.error); return; }
+      uploadedClips.push(data.data);
+      const s = document.getElementById('upload-success');
+      s.textContent = `✓ Uploaded: ${data.data.filename}`;
+      s.style.display = 'block';
+      renderClips();
+    } catch(e) { showErr(e.message); }
+  };
+
+  xhr.onerror = () => {
+    document.getElementById('upload-progress').style.display = 'none';
+    showErr('Upload failed. Check your connection.');
+  };
+
+  xhr.send(form);
 }
 
 function renderClips() {
-    if (!uploadedClips.length) return;
-    document.getElementById('clips-card').style.display = 'block';
-    document.getElementById('clips-list').innerHTML = uploadedClips.map((c,i)=>`
-        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);">
-            <span style="font-size:0.875rem;">${c.filename}</span>
-            <div style="display:flex;gap:8px;">
-                <a href="${c.url}" target="_blank" style="color:var(--gold);font-size:0.8rem;">Preview</a>
-                <button onclick="copyPath(${i})" style="background:none;border:none;color:var(--text-muted);font-size:0.8rem;cursor:pointer;">Copy Path</button>
-            </div>
-        </div>`).join('');
+  if (!uploadedClips.length) return;
+  document.getElementById('clips-card').style.display = 'block';
+  document.getElementById('clips-list').innerHTML = uploadedClips.map((c, i) => `
+    <div style="display:flex;justify-content:space-between;align-items:center;
+                padding:9px 0;border-bottom:1px solid var(--border)">
+      <span style="font-size:.875rem;color:var(--text)">${c.filename}</span>
+      <div style="display:flex;gap:10px">
+        <a href="${c.url}" target="_blank"
+           style="color:var(--gold);font-size:.8rem;text-decoration:none">
+          <i class="fas fa-eye"></i> Preview
+        </a>
+        <button onclick="navigator.clipboard.writeText('${c.path}').then(()=>alert('Path copied!'))"
+                style="background:none;border:none;color:var(--text-muted);font-size:.8rem;cursor:pointer">
+          <i class="fas fa-copy"></i> Copy Path
+        </button>
+      </div>
+    </div>`).join('');
 }
 
-function copyPath(i) { navigator.clipboard.writeText(uploadedClips[i].path).then(()=>alert('Path copied!')); }
-function showUploadError(msg) { const b = document.getElementById('upload-error'); b.textContent = msg; b.style.display = 'block'; }
+function showErr(msg) {
+  const b = document.getElementById('upload-error');
+  b.textContent = msg;
+  b.style.display = 'block';
+}
 </script>
 {% endblock %}

@@ -25,7 +25,7 @@ def create_app():
     for subdir in ['audio', 'video', 'clips', 'output', 'images', 'subtitles',
                    'music/Cinematic', 'music/Mystery', 'music/Suspense',
                    'music/Emotional', 'music/Devotional', 'music/Motivational',
-                   'music/Documentary']:
+                   'music/Documentary', 'autoclipper/uploads']:
         os.makedirs(os.path.join(app.config['MEDIA_FOLDER'], subdir), exist_ok=True)
 
     # Register blueprints
@@ -40,6 +40,7 @@ def create_app():
     from app.routes.projects import projects_bp
     from app.routes.settings import settings_bp
     from app.routes.hindi_voiceover import hindi_voiceover_bp
+    from app.routes.autoclipper import autoclipper_bp
 
     app.register_blueprint(dashboard_bp)
     app.register_blueprint(story_bp)
@@ -52,6 +53,7 @@ def create_app():
     app.register_blueprint(projects_bp)
     app.register_blueprint(settings_bp)
     app.register_blueprint(hindi_voiceover_bp)
+    app.register_blueprint(autoclipper_bp)
 
     # ── Error handlers ──────────────────────────────────────────────────────────
 

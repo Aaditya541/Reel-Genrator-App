@@ -1,162 +1,813 @@
 {% extends "base.html" %}
 {% set active_page = 'editor' %}
 {% block title %}Video Editor – KAALDARSHAN AI STUDIO{% endblock %}
+{% block page_title %}Video Editor{% endblock %}
+
+{% block extra_head %}
+<style>
+/* ── Layout ──────────────────────────────────────────── */
+.ed-grid { display:grid; grid-template-columns:320px 1fr; gap:18px; }
+@media(max-width:1050px){ .ed-grid{grid-template-columns:1fr} }
+
+/* ── Panel cards ─────────────────────────────────────── */
+.ed-panel {
+  background:#0d1120; border:1px solid var(--border);
+  border-radius:12px; padding:16px; margin-bottom:14px;
+}
+.ed-panel-title {
+  font-size:.78rem; font-weight:700; color:var(--gold);
+  text-transform:uppercase; letter-spacing:.8px; margin-bottom:12px;
+  display:flex; align-items:center; gap:7px;
+}
+
+/* ── Video library list ──────────────────────────────── */
+.lib-item {
+  display:flex; align-items:center; gap:10px;
+  padding:9px 10px; border-radius:8px;
+  border:1px solid transparent; cursor:pointer;
+  transition:all .2s; margin-bottom:5px;
+}
+.lib-item:hover { border-color:var(--gold); background:rgba(212,175,55,.05); }
+.lib-item.selected { border-color:var(--gold); background:rgba(212,175,55,.1); }
+.lib-icon { width:36px;height:36px;background:#151c2e;border-radius:6px;
+            display:flex;align-items:center;justify-content:center;
+            flex-shrink:0;color:var(--gold);font-size:.9rem; }
+.lib-name { font-size:.8rem; font-weight:600; color:var(--text);
+            overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+.lib-meta { font-size:.7rem; color:var(--text-muted); margin-top:2px; }
+
+/* ── Video preview ───────────────────────────────────── */
+.preview-wrap {
+  background:#000; border-radius:10px; overflow:hidden;
+  min-height:220px; display:flex; align-items:center; justify-content:center;
+  position:relative;
+}
+.preview-wrap video { width:100%; max-height:380px; display:block; }
+.preview-placeholder {
+  display:flex; flex-direction:column; align-items:center;
+  justify-content:center; min-height:220px; color:var(--text-muted);
+}
+
+/* ── Ratio grid ──────────────────────────────────────── */
+.ratio-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:7px; }
+.ratio-btn {
+  padding:7px 4px; border-radius:7px; text-align:center; cursor:pointer;
+  border:1px solid var(--border); background:#090d16;
+  font-size:.72rem; color:var(--text-muted); transition:all .2s;
+}
+.ratio-btn:hover { border-color:var(--gold); color:var(--gold); }
+.ratio-btn.active { background:rgba(212,175,55,.15); border-color:var(--gold);
+                    color:var(--gold); font-weight:700; }
+.ratio-btn .rb-label { font-weight:700; display:block; }
+.ratio-btn .rb-res   { font-size:.62rem; opacity:.7; }
+
+/* ── Fit mode ────────────────────────────────────────── */
+.fit-group { display:flex; gap:6px; flex-wrap:wrap; }
+.fit-btn {
+  flex:1; min-width:70px; padding:6px 8px; border-radius:6px; cursor:pointer;
+  border:1px solid var(--border); background:#090d16;
+  font-size:.75rem; color:var(--text-muted); text-align:center; transition:all .2s;
+}
+.fit-btn.active { border-color:var(--gold); color:var(--gold); background:rgba(212,175,55,.1); }
+
+/* ── Tabs ────────────────────────────────────────────── */
+.op-tabs { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:12px; }
+.op-tab {
+  padding:5px 12px; border-radius:20px; cursor:pointer; font-size:.78rem;
+  border:1px solid var(--border); background:#090d16; color:var(--text-muted);
+  transition:all .2s;
+}
+.op-tab:hover { border-color:var(--gold); color:var(--gold); }
+.op-tab.active { background:rgba(212,175,55,.15); border-color:var(--gold);
+                 color:var(--gold); font-weight:600; }
+.op-panel { display:none; }
+.op-panel.active { display:block; }
+
+/* ── Progress ────────────────────────────────────────── */
+.prog-track { background:#1a2035; border-radius:8px; height:8px; overflow:hidden; margin:8px 0; }
+.prog-fill  { height:100%; background:linear-gradient(90deg,var(--gold),#ff9900);
+              border-radius:8px; transition:width .4s; }
+
+/* ── Output section ──────────────────────────────────── */
+.out-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+.btn-gold-sm {
+  padding:7px 16px; border-radius:7px; font-size:.8rem; font-weight:600;
+  background:linear-gradient(135deg,var(--gold),#b8960c); border:none;
+  color:#000; cursor:pointer; text-decoration:none; display:inline-flex;
+  align-items:center; gap:5px;
+}
+.btn-outline-sm {
+  padding:7px 16px; border-radius:7px; font-size:.8rem; font-weight:600;
+  background:none; border:1px solid var(--border); color:var(--text-muted);
+  cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; gap:5px;
+}
+.btn-outline-sm:hover { border-color:var(--gold); color:var(--gold); }
+
+/* ── Toast ───────────────────────────────────────────── */
+#edToasts { position:fixed;bottom:22px;right:22px;z-index:9999;
+            display:flex;flex-direction:column;gap:7px; }
+.ed-toast { padding:10px 16px;border-radius:8px;font-size:.82rem;min-width:200px;
+            animation:fadeUp .3s ease; }
+.ed-toast-s { background:#1a4a2a;border:1px solid #22c55e;color:#bbf7d0; }
+.ed-toast-e { background:#3a1010;border:1px solid #ef4444;color:#fca5a5; }
+.ed-toast-i { background:#1a2a3a;border:1px solid #60a5fa;color:#bfdbfe; }
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+.spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(212,175,55,.2);
+      border-top-color:var(--gold);border-radius:50%;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+{% endblock %}
 
 {% block content %}
-<div class="page-header">
-    <h1><i class="fas fa-cut" style="color:var(--gold)"></i> Video Editor</h1>
-    <p>Combine clips, audio, and watermark using FFmpeg</p>
+
+<div class="page-header mb-3">
+  <h1><i class="fas fa-cut" style="color:var(--gold)"></i> Video Editor</h1>
+  <p style="color:var(--text-muted);font-size:.82rem">
+    Edit your saved videos — trim, resize, change ratio, add watermark and more.
+    100% local FFmpeg processing. Original file is never changed.
+  </p>
 </div>
 
 <!-- FFmpeg status -->
-<div id="ffmpeg-banner" class="mb-4" style="padding:12px 16px;border-radius:8px;font-size:0.875rem;"></div>
+<div id="ffmpegBanner" style="display:none;padding:9px 14px;border-radius:8px;
+     font-size:.82rem;margin-bottom:14px"></div>
 
-<div class="row g-4">
-    <div class="col-lg-5">
-        <div class="card-dark">
-            <h5 style="color:var(--gold);margin-bottom:20px;">Composition Settings</h5>
-            <div class="mb-3">
-                <label class="label-dark">Project ID *</label>
-                <input type="number" id="project_id" class="form-control-dark" placeholder="Enter project ID">
-            </div>
-            <div class="mb-3">
-                <label class="label-dark">Video Clips (paths, one per line) *</label>
-                <textarea id="clips" class="form-control-dark" rows="4" placeholder="media/clips/clip1.mp4&#10;media/clips/clip2.mp4"></textarea>
-            </div>
-            <div class="mb-3">
-                <label class="label-dark">Audio Path (optional)</label>
-                <input type="text" id="audio_path" class="form-control-dark" placeholder="media/audio/voiceover.mp3">
-            </div>
-            <div class="mb-3">
-                <label class="label-dark">Subtitle Text (optional)</label>
-                <input type="text" id="subtitle_text" class="form-control-dark" placeholder="On-screen subtitle">
-            </div>
-            <div class="card-dark mb-3" style="border-color:var(--border);">
-                <h6 style="color:var(--gold);margin-bottom:12px;">Watermark</h6>
-                <div class="mb-2">
-                    <label class="label-dark">Text</label>
-                    <input type="text" id="wm_text" class="form-control-dark" value="KAALDARSHAN">
-                </div>
-                <div class="mb-2">
-                    <label class="label-dark">Position</label>
-                    <select id="wm_position" class="form-select-dark">
-                        <option value="top-right">Top Right</option>
-                        <option value="top-left">Top Left</option>
-                        <option value="bottom-right">Bottom Right</option>
-                        <option value="bottom-left">Bottom Left</option>
-                        <option value="center">Center</option>
-                    </select>
-                </div>
-                <div class="row">
-                    <div class="col-6">
-                        <label class="label-dark">Opacity (0–1)</label>
-                        <input type="number" id="wm_opacity" class="form-control-dark" value="0.8" min="0" max="1" step="0.1">
-                    </div>
-                    <div class="col-6">
-                        <label class="label-dark">Font Size</label>
-                        <input type="number" id="wm_fontsize" class="form-control-dark" value="36" min="12" max="120">
-                    </div>
-                </div>
-            </div>
-            <button class="btn-gold w-100" onclick="composeVideo()" id="compose-btn">
-                <i class="fas fa-film me-2"></i> Compose Video
-            </button>
-            <div id="error-box" style="display:none;margin-top:12px;" class="alert-error"></div>
+<div class="ed-grid">
+
+  <!-- ═══════════════ LEFT — LIBRARY + TOOLS ═══════════════ -->
+  <div>
+
+    <!-- Saved videos library -->
+    <div class="ed-panel">
+      <div class="ed-panel-title">
+        <i class="fas fa-film"></i> Saved Videos
+        <button onclick="refreshLibrary()" title="Refresh"
+          style="margin-left:auto;background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:.85rem">
+          <i class="fas fa-sync-alt"></i>
+        </button>
+      </div>
+      <input id="libSearch" type="text" class="form-control-dark"
+             placeholder="Search…" style="margin-bottom:10px;font-size:.8rem"
+             oninput="filterLibrary()">
+      <div id="libList" style="max-height:260px;overflow-y:auto">
+        <div style="color:var(--text-muted);font-size:.8rem;text-align:center;padding:20px">
+          <span class="spin"></span> Loading…
         </div>
+      </div>
     </div>
 
-    <div class="col-lg-7">
-        <div id="loading-card" style="display:none;" class="card-dark text-center py-5">
-            <div class="spinner-border" style="color:var(--gold);width:3rem;height:3rem;"></div>
-            <p style="color:var(--text-muted);margin-top:16px;">Composing video with FFmpeg… this may take a few minutes.</p>
-        </div>
-        <div id="result-card" style="display:none;" class="card-dark">
-            <h5 style="color:var(--gold);margin-bottom:16px;">Composed Video</h5>
-            <video id="video-player" controls style="width:100%;border-radius:8px;background:#000;max-height:500px;" playsinline></video>
-            <div class="mt-3">
-                <div class="label-dark">FFmpeg Command Used</div>
-                <pre id="ffmpeg-cmd" style="background:#0A0D18;border:1px solid var(--border);border-radius:8px;padding:12px;font-size:0.75rem;white-space:pre-wrap;color:#8acdff;overflow-x:auto;"></pre>
-            </div>
-            <a id="download-link" href="#" class="btn-gold text-decoration-none px-4 py-2 mt-2 d-inline-block" download>
-                <i class="fas fa-download me-1"></i> Download MP4
-            </a>
-        </div>
-        <div id="placeholder-card" class="card-dark">
-            <div class="text-center py-5">
-                <i class="fas fa-film" style="font-size:3rem;color:var(--border);"></i>
-                <p style="color:var(--text-muted);margin-top:16px;">Your composed video will appear here</p>
-            </div>
-        </div>
+    <!-- Selected video info -->
+    <div class="ed-panel" id="infoPanel" style="display:none">
+      <div class="ed-panel-title"><i class="fas fa-info-circle"></i> Video Info</div>
+      <div id="videoInfo" style="font-size:.8rem"></div>
     </div>
+
+    <!-- Operation tabs -->
+    <div class="ed-panel" id="toolsPanel" style="display:none">
+      <div class="ed-panel-title"><i class="fas fa-tools"></i> Edit Tools</div>
+
+      <div class="op-tabs">
+        <div class="op-tab active" data-op="ratio"    onclick="switchOp('ratio')">Ratio</div>
+        <div class="op-tab"        data-op="trim"     onclick="switchOp('trim')">Trim</div>
+        <div class="op-tab"        data-op="rotate"   onclick="switchOp('rotate')">Rotate</div>
+        <div class="op-tab"        data-op="speed"    onclick="switchOp('speed')">Speed</div>
+        <div class="op-tab"        data-op="audio"    onclick="switchOp('audio')">Audio</div>
+        <div class="op-tab"        data-op="wm"       onclick="switchOp('wm')">Watermark</div>
+      </div>
+
+      <!-- RATIO panel -->
+      <div class="op-panel active" id="op-ratio">
+        <div class="ratio-grid" id="ratioGrid">
+          <div class="ratio-btn active" data-ratio="original" onclick="selectRatio(this)">
+            <span class="rb-label">Original</span>
+            <span class="rb-res">Keep</span>
+          </div>
+          <div class="ratio-btn" data-ratio="9:16" onclick="selectRatio(this)">
+            <span class="rb-label">9:16</span>
+            <span class="rb-res">1080×1920</span>
+          </div>
+          <div class="ratio-btn" data-ratio="16:9" onclick="selectRatio(this)">
+            <span class="rb-label">16:9</span>
+            <span class="rb-res">1920×1080</span>
+          </div>
+          <div class="ratio-btn" data-ratio="1:1" onclick="selectRatio(this)">
+            <span class="rb-label">1:1</span>
+            <span class="rb-res">1080×1080</span>
+          </div>
+          <div class="ratio-btn" data-ratio="4:5" onclick="selectRatio(this)">
+            <span class="rb-label">4:5</span>
+            <span class="rb-res">1080×1350</span>
+          </div>
+          <div class="ratio-btn" data-ratio="4:3" onclick="selectRatio(this)">
+            <span class="rb-label">4:3</span>
+            <span class="rb-res">1440×1080</span>
+          </div>
+          <div class="ratio-btn" data-ratio="21:9" onclick="selectRatio(this)">
+            <span class="rb-label">21:9</span>
+            <span class="rb-res">2560×1080</span>
+          </div>
+          <div class="ratio-btn" data-ratio="custom" onclick="selectRatio(this)">
+            <span class="rb-label">Custom</span>
+            <span class="rb-res">W × H</span>
+          </div>
+        </div>
+        <div id="customRatioRow" style="display:none;margin-top:10px;display:none;gap:8px">
+          <input id="customW" type="number" class="form-control-dark" placeholder="Width" value="1080" style="flex:1">
+          <input id="customH" type="number" class="form-control-dark" placeholder="Height" value="1920" style="flex:1">
+        </div>
+        <div style="margin-top:12px">
+          <div style="font-size:.75rem;color:var(--text-muted);margin-bottom:6px">Fit Mode</div>
+          <div class="fit-group">
+            <div class="fit-btn active" data-fit="crop"  onclick="selectFit(this)">
+              <i class="fas fa-crop-alt"></i> Crop to Fill
+            </div>
+            <div class="fit-btn" data-fit="blur" onclick="selectFit(this)">
+              <i class="fas fa-circle"></i> Blur BG
+            </div>
+            <div class="fit-btn" data-fit="black" onclick="selectFit(this)">
+              <i class="fas fa-square"></i> Black BG
+            </div>
+          </div>
+        </div>
+        <div id="ratioPreview" style="margin-top:10px;font-size:.75rem;color:var(--gold)"></div>
+      </div>
+
+      <!-- TRIM panel -->
+      <div class="op-panel" id="op-trim">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+          <div>
+            <label class="label-dark">Start (seconds)</label>
+            <input id="trimStart" type="number" class="form-control-dark"
+                   value="0" min="0" step="0.1">
+          </div>
+          <div>
+            <label class="label-dark">End (seconds)</label>
+            <input id="trimEnd" type="number" class="form-control-dark"
+                   value="30" min="0" step="0.1">
+          </div>
+        </div>
+        <div id="trimInfo" style="font-size:.75rem;color:var(--text-muted)"></div>
+        <button onclick="syncTrimFromPlayer()"
+          style="margin-top:8px;background:none;border:1px solid var(--border);
+                 color:var(--text-muted);border-radius:6px;padding:5px 10px;
+                 font-size:.75rem;cursor:pointer">
+          <i class="fas fa-clock"></i> Use current player time as End
+        </button>
+      </div>
+
+      <!-- ROTATE panel -->
+      <div class="op-panel" id="op-rotate">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+          <button class="btn-outline-sm" onclick="setRotate(0)">0°</button>
+          <button class="btn-outline-sm" onclick="setRotate(90)">90° CW</button>
+          <button class="btn-outline-sm" onclick="setRotate(180)">180°</button>
+          <button class="btn-outline-sm" onclick="setRotate(270)">270° CW</button>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <label style="display:flex;align-items:center;gap:6px;font-size:.82rem;color:var(--text-muted);cursor:pointer">
+            <input type="checkbox" id="flipH" style="accent-color:var(--gold)"> Flip Horizontal
+          </label>
+          <label style="display:flex;align-items:center;gap:6px;font-size:.82rem;color:var(--text-muted);cursor:pointer">
+            <input type="checkbox" id="flipV" style="accent-color:var(--gold)"> Flip Vertical
+          </label>
+        </div>
+        <div id="rotateDisplay" style="margin-top:8px;font-size:.75rem;color:var(--gold)">Rotation: 0°</div>
+      </div>
+
+      <!-- SPEED panel -->
+      <div class="op-panel" id="op-speed">
+        <div class="pill-group" style="display:flex;gap:7px;flex-wrap:wrap">
+          <div class="ratio-btn" onclick="setSpeed(0.5,this)"><span class="rb-label">0.5×</span><span class="rb-res">Slow</span></div>
+          <div class="ratio-btn" onclick="setSpeed(0.75,this)"><span class="rb-label">0.75×</span></div>
+          <div class="ratio-btn active" onclick="setSpeed(1.0,this)"><span class="rb-label">1×</span><span class="rb-res">Normal</span></div>
+          <div class="ratio-btn" onclick="setSpeed(1.5,this)"><span class="rb-label">1.5×</span></div>
+          <div class="ratio-btn" onclick="setSpeed(2.0,this)"><span class="rb-label">2×</span><span class="rb-res">Fast</span></div>
+        </div>
+        <div id="speedDisplay" style="margin-top:8px;font-size:.75rem;color:var(--gold)">Speed: 1.0×</div>
+      </div>
+
+      <!-- AUDIO panel -->
+      <div class="op-panel" id="op-audio">
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <button class="btn-outline-sm" onclick="startJob('mute',{})">
+            <i class="fas fa-volume-mute"></i> Mute Original Audio
+          </button>
+          <button class="btn-outline-sm" onclick="startJob('extract_audio',{})">
+            <i class="fas fa-music"></i> Extract Audio as MP3
+          </button>
+        </div>
+      </div>
+
+      <!-- WATERMARK panel -->
+      <div class="op-panel" id="op-wm">
+        <div style="margin-bottom:10px">
+          <label class="label-dark">Position</label>
+          <select id="wmPos" class="form-select-dark">
+            <option value="top-right">Top Right</option>
+            <option value="top-left">Top Left</option>
+            <option value="bottom-right">Bottom Right</option>
+            <option value="bottom-left">Bottom Left</option>
+          </select>
+        </div>
+        <div>
+          <label class="label-dark">Opacity</label>
+          <input type="range" id="wmOpacity" min="0.2" max="1" step="0.05" value="0.8"
+                 oninput="document.getElementById('wmOpVal').textContent=Math.round(this.value*100)+'%'">
+          <span id="wmOpVal" style="font-size:.75rem;color:var(--gold)">80%</span>
+        </div>
+      </div>
+
+      <!-- Export button -->
+      <button class="btn-gold-sm" id="btnExport"
+              onclick="exportVideo()"
+              style="width:100%;justify-content:center;padding:11px;margin-top:14px;font-size:.9rem">
+        <i class="fas fa-rocket"></i> Export Video
+      </button>
+    </div>
+
+    <!-- Recent jobs -->
+    <div class="ed-panel">
+      <div class="ed-panel-title"><i class="fas fa-history"></i> Recent Exports</div>
+      <div id="recentJobs" style="font-size:.8rem;color:var(--text-muted)">
+        Loading…
+      </div>
+    </div>
+
+  </div><!-- end left -->
+
+  <!-- ═══════════════ RIGHT — PREVIEW + OUTPUT ═══════════════ -->
+  <div>
+
+    <!-- Preview -->
+    <div class="ed-panel">
+      <div class="ed-panel-title"><i class="fas fa-play-circle"></i> Preview</div>
+      <div class="preview-wrap" id="previewWrap">
+        <div class="preview-placeholder" id="previewPlaceholder">
+          <i class="fas fa-film" style="font-size:2.5rem;color:#1a2035;margin-bottom:12px"></i>
+          <div>Select a video from the library to preview</div>
+        </div>
+        <video id="previewVideo" controls style="display:none;width:100%;max-height:400px"></video>
+      </div>
+    </div>
+
+    <!-- Progress -->
+    <div class="ed-panel" id="progressPanel" style="display:none">
+      <div class="ed-panel-title"><i class="fas fa-cog fa-spin"></i> Processing</div>
+      <div class="prog-track">
+        <div class="prog-fill" id="progFill" style="width:0%"></div>
+      </div>
+      <div id="progLabel" style="font-size:.8rem;color:var(--text-muted);margin-top:4px">Starting…</div>
+      <div style="font-size:.75rem;color:var(--gold);margin-top:4px" id="progPct">0%</div>
+    </div>
+
+    <!-- Output -->
+    <div class="ed-panel" id="outputPanel" style="display:none">
+      <div class="ed-panel-title"><i class="fas fa-check-circle" style="color:#22c55e"></i> Export Complete</div>
+      <div class="preview-wrap">
+        <video id="outputVideo" controls style="width:100%;max-height:380px"></video>
+      </div>
+      <div class="out-actions">
+        <a id="btnDownload" href="#" class="btn-gold-sm" download>
+          <i class="fas fa-download"></i> Download
+        </a>
+        <button onclick="useOutputAsSource()" class="btn-outline-sm">
+          <i class="fas fa-redo"></i> Edit Again
+        </button>
+        <button onclick="document.getElementById('outputPanel').style.display='none'" class="btn-outline-sm">
+          <i class="fas fa-times"></i> Close
+        </button>
+      </div>
+    </div>
+
+    <!-- Legacy compose (kept for backward compatibility) -->
+    <div class="ed-panel">
+      <div class="ed-panel-title" style="cursor:pointer" onclick="toggleLegacy()">
+        <i class="fas fa-layer-group"></i> Advanced Compose (Legacy)
+        <span style="margin-left:auto;font-size:.7rem;color:var(--text-muted)" id="legacyArrow">▼ Show</span>
+      </div>
+      <div id="legacyCompose" style="display:none">
+        <div class="mb-3">
+          <label class="label-dark">Project ID</label>
+          <input type="number" id="project_id" class="form-control-dark">
+        </div>
+        <div class="mb-3">
+          <label class="label-dark">Clip Paths (one per line)</label>
+          <textarea id="clips" class="form-control-dark" rows="3"></textarea>
+        </div>
+        <div class="mb-3">
+          <label class="label-dark">Audio Path (optional)</label>
+          <input type="text" id="audio_path" class="form-control-dark">
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
+          <div>
+            <label class="label-dark">WM Position</label>
+            <select id="wm_position" class="form-select-dark">
+              <option value="top-right">Top Right</option>
+              <option value="top-left">Top Left</option>
+              <option value="bottom-right">Bottom Right</option>
+              <option value="bottom-left">Bottom Left</option>
+            </select>
+          </div>
+          <div>
+            <label class="label-dark">WM Opacity</label>
+            <input type="number" id="wm_opacity" class="form-control-dark" value="0.8" step="0.1">
+          </div>
+        </div>
+        <button class="btn-gold-sm" onclick="composeVideo()" id="compose-btn" style="width:100%;justify-content:center">
+          <i class="fas fa-film"></i> Compose Video
+        </button>
+        <div id="error-box" style="display:none;margin-top:10px;background:rgba(193,18,31,.1);border:1px solid var(--red);color:#ff6b6b;border-radius:8px;padding:9px 12px;font-size:.82rem"></div>
+        <div id="result-card" style="display:none;margin-top:12px">
+          <video id="video-player" controls style="width:100%;border-radius:8px;background:#000;max-height:300px"></video>
+          <a id="download-link" href="#" class="btn-gold-sm mt-2" download style="text-decoration:none">
+            <i class="fas fa-download"></i> Download
+          </a>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end right -->
 </div>
+
+<div id="edToasts"></div>
 {% endblock %}
 
 {% block extra_scripts %}
 <script>
-// Check FFmpeg status
-fetch('/api/editor/status').then(r=>r.json()).then(data=>{
-    const banner = document.getElementById('ffmpeg-banner');
-    if (data.ffmpeg_available) {
-        banner.style.background = 'rgba(40,167,69,0.15)';
-        banner.style.border = '1px solid #28a745';
-        banner.style.color = '#51cf66';
-        banner.textContent = '✓ FFmpeg is available. Video composition is enabled.';
-    } else {
-        banner.style.background = 'rgba(193,18,31,0.15)';
-        banner.style.border = '1px solid var(--red)';
-        banner.style.color = '#ff6b6b';
-        banner.textContent = '✗ FFmpeg is not installed. Install FFmpeg and add it to your PATH to use the video editor.';
-        document.getElementById('compose-btn').disabled = true;
-    }
+// ── State ──────────────────────────────────────────────────────
+let selectedPath  = null;
+let currentOp     = 'ratio';
+let currentRatio  = 'original';
+let currentFit    = 'crop';
+let currentRotate = 0;
+let currentSpeed  = 1.0;
+let currentJobId  = null;
+let pollTimer     = null;
+let allVideos     = [];
+let outputPath    = null;
+
+// ── Toast ──────────────────────────────────────────────────────
+function toast(msg, type='i') {
+  const c = document.getElementById('edToasts');
+  const d = document.createElement('div');
+  d.className = `ed-toast ed-toast-${type}`;
+  d.textContent = msg;
+  c.appendChild(d);
+  setTimeout(() => d.remove(), 4000);
+}
+
+// ── FFmpeg check ───────────────────────────────────────────────
+fetch('/api/editor/status').then(r=>r.json()).then(d=>{
+  const b = document.getElementById('ffmpegBanner');
+  b.style.display = 'block';
+  if (d.ffmpeg_available) {
+    b.style.cssText += ';background:rgba(34,197,94,.08);border:1px solid #22c55e;color:#22c55e;padding:9px 14px;border-radius:8px;font-size:.82rem';
+    b.innerHTML = '<i class="fas fa-check-circle"></i> FFmpeg is available. All editing features are enabled.';
+  } else {
+    b.style.cssText += ';background:rgba(239,68,68,.1);border:1px solid #ef4444;color:#ef4444;padding:9px 14px;border-radius:8px;font-size:.82rem';
+    b.innerHTML = '<i class="fas fa-times-circle"></i> FFmpeg not found. Install FFmpeg and add it to PATH.';
+  }
 });
 
-async function composeVideo() {
-    const project_id = document.getElementById('project_id').value;
-    const clipsRaw = document.getElementById('clips').value.trim();
-    if (!project_id) { showError('Project ID is required.'); return; }
-    if (!clipsRaw) { showError('At least one clip path is required.'); return; }
-
-    const clips = clipsRaw.split('\n').map(s=>s.trim()).filter(Boolean);
-    const audio_path = document.getElementById('audio_path').value.trim() || null;
-    const subtitle_text = document.getElementById('subtitle_text').value.trim() || '';
-    const watermark = {
-        text: document.getElementById('wm_text').value.trim() || 'KAALDARSHAN',
-        position: document.getElementById('wm_position').value,
-        opacity: parseFloat(document.getElementById('wm_opacity').value),
-        fontsize: parseInt(document.getElementById('wm_fontsize').value)
-    };
-
-    hideError();
-    document.getElementById('compose-btn').disabled = true;
-    document.getElementById('compose-btn').innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Composing…';
-    document.getElementById('placeholder-card').style.display = 'none';
-    document.getElementById('result-card').style.display = 'none';
-    document.getElementById('loading-card').style.display = 'block';
-
-    try {
-        const res = await fetch('/api/editor/compose', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ project_id: parseInt(project_id), clips, audio_path, subtitle_text, watermark })
-        });
-        const data = await res.json();
-        document.getElementById('loading-card').style.display = 'none';
-        if (!data.success) { showError(data.error); document.getElementById('placeholder-card').style.display = 'block'; return; }
-        const d = data.data;
-        document.getElementById('video-player').src = d.output_url;
-        document.getElementById('ffmpeg-cmd').textContent = d.ffmpeg_command;
-        document.getElementById('download-link').href = d.output_url;
-        document.getElementById('result-card').style.display = 'block';
-    } catch(e) {
-        document.getElementById('loading-card').style.display = 'none';
-        document.getElementById('placeholder-card').style.display = 'block';
-        showError('Network error: ' + e.message);
-    } finally {
-        document.getElementById('compose-btn').disabled = false;
-        document.getElementById('compose-btn').innerHTML = '<i class="fas fa-film me-2"></i> Compose Video';
-    }
+// ── Library ────────────────────────────────────────────────────
+async function refreshLibrary() {
+  document.getElementById('libList').innerHTML =
+    '<div style="color:var(--text-muted);font-size:.8rem;text-align:center;padding:16px"><span class="spin"></span> Scanning…</div>';
+  try {
+    const r = await fetch('/api/editor/library');
+    const j = await r.json();
+    if (!j.success) { toast('Could not load library: '+j.error, 'e'); return; }
+    allVideos = j.data;
+    renderLibrary(allVideos);
+  } catch(e) {
+    toast('Library load error: '+e.message, 'e');
+  }
 }
-function showError(msg) { const b = document.getElementById('error-box'); b.textContent = msg; b.style.display = 'block'; }
-function hideError() { document.getElementById('error-box').style.display = 'none'; }
+
+function renderLibrary(videos) {
+  const el = document.getElementById('libList');
+  if (!videos.length) {
+    el.innerHTML = '<div style="color:var(--text-muted);font-size:.8rem;text-align:center;padding:16px">No videos found in media folders.</div>';
+    return;
+  }
+  el.innerHTML = videos.map(v => `
+    <div class="lib-item ${selectedPath===v.path?'selected':''}"
+         onclick="selectVideo('${v.path.replace(/\\/g,'\\\\').replace(/'/g,"\\'")}','${v.filename}')"
+         title="${v.path}">
+      <div class="lib-icon"><i class="fas fa-film"></i></div>
+      <div style="min-width:0;flex:1">
+        <div class="lib-name">${v.filename}</div>
+        <div class="lib-meta">${v.size_mb} MB · ${v.modified} · ${v.folder}</div>
+      </div>
+    </div>`).join('');
+}
+
+function filterLibrary() {
+  const q = document.getElementById('libSearch').value.toLowerCase();
+  renderLibrary(allVideos.filter(v => v.filename.toLowerCase().includes(q)));
+}
+
+// ── Select video ───────────────────────────────────────────────
+async function selectVideo(path, filename) {
+  selectedPath = path;
+  renderLibrary(allVideos);  // re-render to highlight selected
+
+  // Show video in preview
+  const vid = document.getElementById('previewVideo');
+  vid.src = `/api/editor/serve/${filename}`;
+  // Try to serve from output or clips
+  vid.onerror = () => {
+    // path-based fallback
+    vid.src = `/api/editor/probe_serve?path=${encodeURIComponent(path)}`;
+  };
+  document.getElementById('previewPlaceholder').style.display = 'none';
+  vid.style.display = 'block';
+
+  document.getElementById('toolsPanel').style.display = 'block';
+  document.getElementById('progressPanel').style.display = 'none';
+  document.getElementById('outputPanel').style.display = 'none';
+
+  // Probe metadata
+  try {
+    const r = await fetch('/api/editor/probe', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({path})
+    });
+    const j = await r.json();
+    if (j.success) {
+      const d = j.data;
+      document.getElementById('videoInfo').innerHTML = `
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">
+          <span style="color:var(--text-muted)">Duration</span><strong>${d.duration_fmt}</strong>
+          <span style="color:var(--text-muted)">Resolution</span><strong>${d.width}×${d.height}</strong>
+          <span style="color:var(--text-muted)">FPS</span><strong>${d.fps}</strong>
+          <span style="color:var(--text-muted)">Codec</span><strong>${d.codec}</strong>
+          <span style="color:var(--text-muted)">Audio</span><strong>${d.has_audio?'Yes':'No'}</strong>
+          <span style="color:var(--text-muted)">Size</span><strong>${d.size_mb} MB</strong>
+        </div>`;
+      document.getElementById('infoPanel').style.display = 'block';
+      // Pre-fill trim end
+      document.getElementById('trimEnd').value = d.duration.toFixed(1);
+      document.getElementById('trimInfo').textContent = `Video duration: ${d.duration_fmt}`;
+    }
+  } catch(e) {}
+}
+
+// Serve video preview — route for arbitrary path
+// (uses the serve endpoint with filename only; files in output/ work directly)
+// For clips in other folders, proxy via probe_serve
+
+// ── Operation tabs ─────────────────────────────────────────────
+function switchOp(op) {
+  currentOp = op;
+  document.querySelectorAll('.op-tab').forEach(t =>
+    t.classList.toggle('active', t.dataset.op===op));
+  document.querySelectorAll('.op-panel').forEach(p =>
+    p.classList.toggle('active', p.id===`op-${op}`));
+}
+
+// ── Ratio ──────────────────────────────────────────────────────
+const RATIO_RES = {
+  'original':'Keep original','9:16':'1080 × 1920','16:9':'1920 × 1080',
+  '1:1':'1080 × 1080','4:5':'1080 × 1350','4:3':'1440 × 1080',
+  '21:9':'2560 × 1080','custom':'Custom'
+};
+function selectRatio(el) {
+  document.querySelectorAll('.ratio-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  currentRatio = el.dataset.ratio;
+  const cr = document.getElementById('customRatioRow');
+  cr.style.display = currentRatio==='custom' ? 'flex' : 'none';
+  document.getElementById('ratioPreview').textContent =
+    currentRatio !== 'original' ? `Output: ${RATIO_RES[currentRatio]||''}` : '';
+}
+function selectFit(el) {
+  document.querySelectorAll('.fit-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  currentFit = el.dataset.fit;
+}
+
+// ── Rotate ─────────────────────────────────────────────────────
+function setRotate(deg) { currentRotate = deg; document.getElementById('rotateDisplay').textContent = `Rotation: ${deg}°`; }
+
+// ── Speed ──────────────────────────────────────────────────────
+function setSpeed(s, el) {
+  currentSpeed = s;
+  document.querySelectorAll('#op-speed .ratio-btn').forEach(b => b.classList.remove('active'));
+  if (el) el.classList.add('active');
+  document.getElementById('speedDisplay').textContent = `Speed: ${s}×`;
+}
+
+// ── Trim helpers ───────────────────────────────────────────────
+function syncTrimFromPlayer() {
+  const v = document.getElementById('previewVideo');
+  if (v && v.currentTime > 0) {
+    document.getElementById('trimEnd').value = v.currentTime.toFixed(1);
+    toast('End time set to '+v.currentTime.toFixed(1)+'s', 'i');
+  }
+}
+
+// ── Export ─────────────────────────────────────────────────────
+function exportVideo() {
+  if (!selectedPath) { toast('Select a video first.', 'e'); return; }
+
+  let operation = currentOp;
+  let params    = {};
+
+  if (currentOp === 'ratio') {
+    operation = 'ratio';
+    params = {
+      ratio:    currentRatio,
+      fit_mode: currentFit,
+      custom_w: parseInt(document.getElementById('customW').value)||1080,
+      custom_h: parseInt(document.getElementById('customH').value)||1920,
+    };
+  } else if (currentOp === 'trim') {
+    operation = 'trim';
+    params = {
+      start_time: parseFloat(document.getElementById('trimStart').value)||0,
+      end_time:   parseFloat(document.getElementById('trimEnd').value)||30,
+    };
+  } else if (currentOp === 'rotate') {
+    operation = 'rotate';
+    params = {
+      angle:  currentRotate,
+      flip_h: document.getElementById('flipH').checked,
+      flip_v: document.getElementById('flipV').checked,
+    };
+  } else if (currentOp === 'speed') {
+    operation = 'speed';
+    params = { speed: currentSpeed };
+  } else if (currentOp === 'wm') {
+    operation = 'watermark';
+    params = {
+      position: document.getElementById('wmPos').value,
+      opacity:  parseFloat(document.getElementById('wmOpacity').value),
+    };
+  } else if (currentOp === 'audio') {
+    toast('Use the buttons in the Audio tab.', 'i');
+    return;
+  }
+
+  startJob(operation, params);
+}
+
+async function startJob(operation, params) {
+  if (!selectedPath) { toast('Select a video first.', 'e'); return; }
+
+  document.getElementById('progressPanel').style.display = 'block';
+  document.getElementById('outputPanel').style.display   = 'none';
+  document.getElementById('progFill').style.width = '5%';
+  document.getElementById('progLabel').textContent = 'Starting…';
+  document.getElementById('progPct').textContent   = '5%';
+
+  try {
+    const r = await fetch('/api/editor/job/start', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ path: selectedPath, operation, params })
+    });
+    const j = await r.json();
+    if (!j.success) { toast(j.error, 'e'); document.getElementById('progressPanel').style.display='none'; return; }
+    currentJobId = j.data.job_id;
+    toast('Export started (job '+currentJobId+')…', 'i');
+    startPolling();
+  } catch(e) {
+    toast('Start error: '+e.message, 'e');
+    document.getElementById('progressPanel').style.display = 'none';
+  }
+}
+
+// ── Polling ────────────────────────────────────────────────────
+function startPolling() {
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(pollJob, 1500);
+}
+
+async function pollJob() {
+  if (!currentJobId) return;
+  try {
+    const r = await fetch(`/api/editor/job/${currentJobId}`);
+    const j = await r.json();
+    if (!j.success) return;
+    const d = j.data;
+    document.getElementById('progFill').style.width = (d.progress||0)+'%';
+    document.getElementById('progPct').textContent   = (d.progress||0)+'%';
+    document.getElementById('progLabel').textContent = d.status_message || d.status;
+
+    if (d.status === 'complete') {
+      clearInterval(pollTimer);
+      document.getElementById('progressPanel').style.display = 'none';
+      showOutput(d);
+      loadRecentJobs();
+      toast('Export complete!', 's');
+    } else if (d.status === 'failed') {
+      clearInterval(pollTimer);
+      document.getElementById('progressPanel').style.display = 'none';
+      toast('Export failed: '+(d.error_message||'unknown error'), 'e');
+      loadRecentJobs();
+    }
+  } catch(e) {}
+}
+
+function showOutput(job) {
+  if (!job.output_url) return;
+  const vid = document.getElementById('outputVideo');
+  vid.src   = job.output_url+'?t='+Date.now();
+  document.getElementById('btnDownload').href = job.output_url;
+  document.getElementById('btnDownload').download = job.output_filename || 'kaaldarshan_edited.mp4';
+  document.getElementById('outputPanel').style.display = 'block';
+  outputPath = job.output_path;
+}
+
+function useOutputAsSource() {
+  if (outputPath) {
+    selectedPath = outputPath;
+    // Refresh library then re-select
+    refreshLibrary().then(() => {
+      document.getElementById('outputPanel').style.display = 'none';
+      toast('Output set as source. Select it from the library.', 'i');
+    });
+  }
+}
+
+// ── Recent jobs ────────────────────────────────────────────────
+async function loadRecentJobs() {
+  try {
+    const r = await fetch('/api/editor/jobs');
+    const j = await r.json();
+    const el = document.getElementById('recentJobs');
+    if (!j.success || !j.data.length) {
+      el.innerHTML = '<span style="color:var(--text-muted)">No exports yet.</span>';
+      return;
+    }
+    el.innerHTML = j.data.slice(0,8).map(job => {
+      const col  = job.status==='complete'?'#22c55e':job.status==='failed'?'#ef4444':'#fbbf24';
+      const icon = job.status==='complete'?'fa-check-circle':job.status==='failed'?'fa-times-circle':'fa-clock';
+      const dl   = job.output_url ? `<a href="${job.output_url}" download style="color:var(--gold);font-size:.7rem;margin-left:6px"><i class="fas fa-download"></i></a>` : '';
+      return `<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border)">
+        <i class="fas ${icon}" style="color:${col}"></i>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:.78rem;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${job.operation} — ${job.output_filename||job.id}</div>
+          <div style="font-size:.7rem;color:var(--text-muted)">${job.status_message||job.status}</div>
+        </div>
+        ${dl}
+        <button onclick="confirmDeleteJob(${job.id})" style="background:none;border:none;color:#4a5568;cursor:pointer;font-size:.75rem"><i class="fas fa-trash"></i></button>
+      </div>`;
+    }).join('');
+  } catch(e) {}
+}
+
+async function confirmDeleteJob(id) {
+  if (!confirm('Delete this export?')) return;
+  await fetch(`/api/editor/job/${id}`, {method:'DELETE'});
+  loadRecentJobs();
+  toast('Deleted.','i');
+}
+
+// ── Legacy compose ─────────────────────────────────────────────
+function toggleLegacy() {
+  const el = document.getElementById('legacyCompose');
+  const ar = document.getElementById('legacyArrow');
+  const vis = el.style.display !== 'none';
+  el.style.display = vis ? 'none' : 'block';
+  ar.textContent   = vis ? '▼ Show' : '▲ Hide';
+}
+
+async function composeVideo() {
+  const project_id  = document.getElementById('project_id').value;
+  const clipsRaw    = document.getElementById('clips').value.trim();
+  if (!project_id) { showError('Project ID required.'); return; }
+  if (!clipsRaw)   { showError('At least one clip path required.'); return; }
+  const clips      = clipsRaw.split('\n').map(s=>s.trim()).filter(Boolean);
+  const audio_path = document.getElementById('audio_path').value.trim() || null;
+  const watermark  = {
+    text:'KAALDARSHAN',
+    position: document.getElementById('wm_position').value,
+    opacity:  parseFloat(document.getElementById('wm_opacity').value),
+    fontsize: 36,
+  };
+  hideError();
+  document.getElementById('compose-btn').disabled = true;
+  try {
+    const res  = await fetch('/api/editor/compose', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({project_id:parseInt(project_id), clips, audio_path, watermark})
+    });
+    const data = await res.json();
+    if (!data.success) { showError(data.error); return; }
+    document.getElementById('video-player').src = data.data.output_url;
+    document.getElementById('download-link').href = data.data.output_url;
+    document.getElementById('result-card').style.display = 'block';
+    toast('Composed!','s');
+  } catch(e) { showError(e.message); }
+  finally { document.getElementById('compose-btn').disabled = false; }
+}
+function showError(m){ const b=document.getElementById('error-box'); b.textContent=m; b.style.display='block'; }
+function hideError(){ document.getElementById('error-box').style.display='none'; }
+
+// ── Init ───────────────────────────────────────────────────────
+refreshLibrary();
+loadRecentJobs();
 </script>
 {% endblock %}

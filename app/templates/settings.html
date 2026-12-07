@@ -1,128 +1,285 @@
 {% extends "base.html" %}
 {% set active_page = 'settings' %}
 {% block title %}Settings – KAALDARSHAN AI STUDIO{% endblock %}
+{% block page_title %}Settings{% endblock %}
 
 {% block content %}
 <div class="page-header">
-    <h1><i class="fas fa-cog" style="color:var(--gold)"></i> Settings</h1>
-    <p>Configure your KAALDARSHAN AI STUDIO</p>
+  <h1><i class="fas fa-cog" style="color:var(--gold)"></i> Settings</h1>
+  <p style="color:var(--text-muted);font-size:.85rem">
+    All tools used in KAALDARSHAN AI STUDIO are <strong style="color:var(--gold)">free</strong>.
+    No paid subscriptions or API keys required.
+  </p>
+</div>
+
+<!-- ── Free tools only banner ──────────────────────────────── -->
+<div style="background:rgba(40,167,69,.08);border:1px solid rgba(40,167,69,.3);
+            border-radius:8px;padding:12px 18px;margin-bottom:24px;font-size:.82rem">
+  <i class="fas fa-shield-alt" style="color:#51cf66"></i>
+  <strong style="color:#51cf66">Verified Free Workflow:</strong>
+  &nbsp;FFmpeg (open-source) &nbsp;·&nbsp;
+  Edge-TTS (Microsoft, free) &nbsp;·&nbsp;
+  gTTS (Google, free) &nbsp;·&nbsp;
+  Gemini API (free tier, optional) &nbsp;·&nbsp;
+  SQLite (embedded) &nbsp;·&nbsp;
+  AI AutoClipper (local FFmpeg)
+  <br>
+  <span style="color:var(--text-muted)">
+    No RunwayML. No Pika Labs. No Stability AI. No hidden charges.
+  </span>
 </div>
 
 <div class="row g-4">
-    <div class="col-lg-6">
-        <!-- Current config -->
-        <div class="card-dark mb-4">
-            <h5 style="color:var(--gold);margin-bottom:16px;">Current Configuration</h5>
-            <div id="config-loading" class="text-center py-3"><div class="spinner-border spinner-border-sm" style="color:var(--gold);"></div></div>
-            <div id="config-content" style="display:none;">
-                <div class="row g-3">
-                    <div class="col-6"><div class="label-dark">Gemini Model</div><div id="cfg-model" style="color:var(--text);"></div></div>
-                    <div class="col-6"><div class="label-dark">TTS Provider</div><div id="cfg-tts" style="color:var(--text);"></div></div>
-                    <div class="col-6"><div class="label-dark">Gemini API Key</div><div id="cfg-gemini-key"></div></div>
-                    <div class="col-6"><div class="label-dark">FFmpeg</div><div id="cfg-ffmpeg"></div></div>
-                </div>
-                <div class="mt-3">
-                    <div class="label-dark">Video Providers</div>
-                    <div id="cfg-video-providers" style="margin-top:8px;"></div>
-                </div>
-            </div>
+
+  <!-- ── LEFT COLUMN ───────────────────────────────────────── -->
+  <div class="col-lg-6">
+
+    <!-- Current config -->
+    <div class="card-dark mb-4">
+      <h5 style="color:var(--gold);margin-bottom:16px">
+        <i class="fas fa-sliders-h"></i> Current Configuration
+      </h5>
+      <div id="config-loading" class="text-center py-3">
+        <div class="spinner-border spinner-border-sm" style="color:var(--gold)"></div>
+      </div>
+      <div id="config-content" style="display:none">
+        <div class="row g-3">
+          <div class="col-6">
+            <div class="label-dark">Gemini Model</div>
+            <div id="cfg-model" style="color:var(--text);font-size:.9rem"></div>
+          </div>
+          <div class="col-6">
+            <div class="label-dark">TTS Provider</div>
+            <div id="cfg-tts" style="color:var(--text);font-size:.9rem"></div>
+          </div>
+          <div class="col-6">
+            <div class="label-dark">Gemini API Key</div>
+            <div id="cfg-gemini-key" style="font-size:.85rem"></div>
+          </div>
+          <div class="col-6">
+            <div class="label-dark">FFmpeg</div>
+            <div id="cfg-ffmpeg" style="font-size:.85rem"></div>
+          </div>
         </div>
 
-        <!-- Test Gemini -->
-        <div class="card-dark">
-            <h5 style="color:var(--gold);margin-bottom:16px;">Test Gemini API Connection</h5>
-            <button class="btn-gold px-4 py-2" onclick="testGemini()" id="test-btn">
-                <i class="fas fa-plug me-2"></i> Test Connection
-            </button>
-            <div id="test-result" style="display:none;margin-top:16px;" class="card-dark">
-                <div class="row">
-                    <div class="col-6"><div class="label-dark">Status</div><div id="test-status"></div></div>
-                    <div class="col-6"><div class="label-dark">Latency</div><div id="test-latency" style="color:var(--text-muted);"></div></div>
-                </div>
-                <div class="mt-2"><div class="label-dark">Response</div><div id="test-response" style="color:var(--text-muted);font-size:0.875rem;"></div></div>
-            </div>
+        <div class="mt-3">
+          <div class="label-dark">Free Tools Status</div>
+          <div id="cfg-free-tools" style="margin-top:8px"></div>
         </div>
+      </div>
     </div>
 
-    <div class="col-lg-6">
-        <!-- FFmpeg status -->
-        <div class="card-dark mb-4">
-            <h5 style="color:var(--gold);margin-bottom:16px;">FFmpeg Status</h5>
-            <div id="ffmpeg-status"><div class="spinner-border spinner-border-sm" style="color:var(--gold);"></div></div>
+    <!-- Test Gemini -->
+    <div class="card-dark">
+      <h5 style="color:var(--gold);margin-bottom:6px">
+        <i class="fas fa-plug"></i> Test Gemini API Connection
+      </h5>
+      <p style="color:var(--text-muted);font-size:.78rem;margin-bottom:14px">
+        Gemini is <strong>optional</strong>. The app works without it —
+        Hindi voiceover, FFmpeg processing, and AutoClipper all run locally.
+        Gemini only powers AI script generation and YouTube SEO.
+      </p>
+      <button class="btn-gold px-4 py-2" onclick="testGemini()" id="test-btn">
+        <i class="fas fa-plug me-2"></i> Test Connection
+      </button>
+      <div id="test-result" style="display:none;margin-top:16px" class="card-dark">
+        <div class="row">
+          <div class="col-6">
+            <div class="label-dark">Status</div>
+            <div id="test-status"></div>
+          </div>
+          <div class="col-6">
+            <div class="label-dark">Latency</div>
+            <div id="test-latency" style="color:var(--text-muted)"></div>
+          </div>
+        </div>
+        <div class="mt-2">
+          <div class="label-dark">Response</div>
+          <div id="test-response" style="color:var(--text-muted);font-size:.875rem"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── RIGHT COLUMN ──────────────────────────────────────── -->
+  <div class="col-lg-6">
+
+    <!-- FFmpeg status -->
+    <div class="card-dark mb-4">
+      <h5 style="color:var(--gold);margin-bottom:16px">
+        <i class="fas fa-terminal"></i> FFmpeg Status
+      </h5>
+      <div id="ffmpeg-status">
+        <div class="spinner-border spinner-border-sm" style="color:var(--gold)"></div>
+      </div>
+    </div>
+
+    <!-- Free setup instructions -->
+    <div class="card-dark">
+      <h5 style="color:var(--gold);margin-bottom:16px">
+        <i class="fas fa-book-open"></i> Setup Instructions
+      </h5>
+      <div style="font-size:.85rem;line-height:1.9;color:var(--text-muted)">
+
+        <p>
+          <strong style="color:var(--text)">1. FFmpeg (required)</strong><br>
+          Download from
+          <a href="https://ffmpeg.org/download.html" target="_blank"
+             style="color:var(--gold)">ffmpeg.org</a>
+          and add to your system PATH.<br>
+          <code style="background:#0a0d18;padding:2px 6px;border-radius:3px;font-size:.78rem">
+            winget install ffmpeg
+          </code>
+        </p>
+
+        <p>
+          <strong style="color:var(--text)">2. Gemini API Key (optional — free tier)</strong><br>
+          Get a free key at
+          <a href="https://aistudio.google.com" target="_blank"
+             style="color:var(--gold)">aistudio.google.com</a>
+          and add it to your <code>.env</code> file:<br>
+          <code style="background:#0a0d18;padding:2px 6px;border-radius:3px;font-size:.78rem">
+            GEMINI_API_KEY=your_key_here
+          </code><br>
+          <span style="font-size:.78rem;color:#fbbf24">
+            Gemini is only needed for AI script generation and YouTube SEO.
+            All other features work without it.
+          </span>
+        </p>
+
+        <p>
+          <strong style="color:var(--text)">3. Edge-TTS (free Hindi voices)</strong><br>
+          Already installed in your venv. Requires internet connection.<br>
+          <code style="background:#0a0d18;padding:2px 6px;border-radius:3px;font-size:.78rem">
+            pip install edge-tts
+          </code>
+        </p>
+
+        <p>
+          <strong style="color:var(--text)">4. faster-whisper (optional — local transcription)</strong><br>
+          Enables better highlight detection in AutoClipper.<br>
+          <code style="background:#0a0d18;padding:2px 6px;border-radius:3px;font-size:.78rem">
+            pip install faster-whisper
+          </code>
+        </p>
+
+        <div style="background:rgba(193,18,31,.08);border:1px solid rgba(193,18,31,.3);
+                    border-radius:8px;padding:10px 14px;margin-top:12px;font-size:.8rem">
+          <i class="fas fa-ban" style="color:var(--red)"></i>
+          <strong style="color:var(--red)">Not required and not used:</strong>
+          RunwayML, Pika Labs, Stability AI, OpenAI, ElevenLabs, or any other paid service.
         </div>
 
-        <!-- Instructions -->
-        <div class="card-dark">
-            <h5 style="color:var(--gold);margin-bottom:16px;">Setup Instructions</h5>
-            <div style="font-size:0.875rem;line-height:1.8;color:var(--text-muted);">
-                <p><strong style="color:var(--text);">1. Gemini API Key</strong><br>
-                Get your key from <a href="https://aistudio.google.com" target="_blank" style="color:var(--gold);">Google AI Studio</a> and add it to your <code>.env</code> file:<br>
-                <code>GEMINI_API_KEY=your_key_here</code></p>
-                <p><strong style="color:var(--text);">2. FFmpeg</strong><br>
-                Download from <a href="https://ffmpeg.org/download.html" target="_blank" style="color:var(--gold);">ffmpeg.org</a> and add to your system PATH.</p>
-                <p><strong style="color:var(--text);">3. Video APIs (Optional)</strong><br>
-                Add provider keys to <code>.env</code> for AI video generation:<br>
-                <code>RUNWAYML_API_KEY=…</code><br>
-                <code>STABILITY_VIDEO_API_KEY=…</code><br>
-                <code>PIKA_API_KEY=…</code></p>
-            </div>
-        </div>
+      </div>
     </div>
+
+  </div>
 </div>
 {% endblock %}
 
 {% block extra_scripts %}
 <script>
-// Load config
-fetch('/api/settings').then(r=>r.json()).then(res=>{
+// ── Load config ───────────────────────────────────────────────
+fetch('/api/settings')
+  .then(r => r.json())
+  .then(res => {
     document.getElementById('config-loading').style.display = 'none';
     document.getElementById('config-content').style.display = 'block';
     if (!res.success) return;
     const d = res.data;
-    document.getElementById('cfg-model').textContent = d.model;
-    document.getElementById('cfg-tts').textContent = d.tts_provider;
-    document.getElementById('cfg-gemini-key').innerHTML = d.gemini_key_configured
-        ? '<span style="color:#51cf66;">✓ Configured</span>'
-        : '<span style="color:#ff6b6b;">✗ Not set</span>';
-    document.getElementById('cfg-ffmpeg').innerHTML = d.ffmpeg_available
-        ? '<span style="color:#51cf66;">✓ Available</span>'
-        : '<span style="color:#ff6b6b;">✗ Not found</span>';
-    document.getElementById('cfg-video-providers').innerHTML = (d.video_providers||[]).map(p=>`
-        <div style="display:flex;justify-content:space-between;padding:4px 0;font-size:0.8rem;">
-            <span>${p.name}</span>
-            <span style="color:${p.configured?'#51cf66':'#ff6b6b'}">${p.configured?'✓ Configured':'✗ Not set'}</span>
-        </div>`).join('');
-});
 
-// Load FFmpeg version
-fetch('/api/settings/ffmpeg-status').then(r=>r.json()).then(data=>{
+    document.getElementById('cfg-model').textContent = d.model || '—';
+    document.getElementById('cfg-tts').textContent   = d.tts_provider || '—';
+
+    document.getElementById('cfg-gemini-key').innerHTML = d.gemini_key_configured
+      ? '<span style="color:#51cf66"><i class="fas fa-check-circle"></i> Configured</span>'
+      : '<span style="color:#fbbf24"><i class="fas fa-exclamation-circle"></i> Not set — optional</span>';
+
+    document.getElementById('cfg-ffmpeg').innerHTML = d.ffmpeg_available
+      ? '<span style="color:#51cf66"><i class="fas fa-check-circle"></i> Available</span>'
+      : '<span style="color:#ff6b6b"><i class="fas fa-times-circle"></i> Not found — install FFmpeg</span>';
+
+    // Free tools table
+    const rows = (d.free_tools || []).map(t => {
+      const ok    = t.available;
+      const color = ok ? '#51cf66' : '#fbbf24';
+      const icon  = ok ? 'fa-check-circle' : 'fa-exclamation-circle';
+      return `
+        <div style="display:flex;justify-content:space-between;padding:5px 0;
+                    border-bottom:1px solid var(--border);font-size:.8rem">
+          <span>
+            ${t.name}
+            <span style="background:rgba(40,167,69,.12);color:#51cf66;padding:1px 6px;
+                         border-radius:6px;font-size:.65rem;font-weight:600;margin-left:4px">FREE</span>
+            <span style="color:var(--text-muted);margin-left:6px">${t.description}</span>
+          </span>
+          <span style="color:${color}">
+            <i class="fas ${icon}"></i> ${t.available ? 'Available' : 'Not installed'}
+          </span>
+        </div>`;
+    }).join('');
+    document.getElementById('cfg-free-tools').innerHTML = rows ||
+      '<span style="color:var(--text-muted);font-size:.8rem">No tools data.</span>';
+  })
+  .catch(() => {
+    document.getElementById('config-loading').innerHTML =
+      '<p style="color:#ff6b6b;font-size:.85rem">Failed to load settings.</p>';
+  });
+
+// ── FFmpeg version ────────────────────────────────────────────
+fetch('/api/settings/ffmpeg-status')
+  .then(r => r.json())
+  .then(data => {
     const el = document.getElementById('ffmpeg-status');
     if (data.available) {
-        el.innerHTML = `<span style="color:#51cf66;">✓ Installed</span><br><span style="color:var(--text-muted);font-size:0.8rem;">${data.version||''}</span>`;
+      el.innerHTML = `
+        <span style="color:#51cf66"><i class="fas fa-check-circle"></i> Installed</span>
+        <br><span style="color:var(--text-muted);font-size:.78rem">${data.version || ''}</span>`;
     } else {
-        el.innerHTML = '<span style="color:#ff6b6b;">✗ FFmpeg not found on PATH.</span><br><a href="https://ffmpeg.org/download.html" target="_blank" style="color:var(--gold);font-size:0.8rem;">Download FFmpeg →</a>';
+      el.innerHTML = `
+        <span style="color:#ff6b6b"><i class="fas fa-times-circle"></i> FFmpeg not found on PATH.</span>
+        <br>
+        <a href="https://ffmpeg.org/download.html" target="_blank"
+           style="color:var(--gold);font-size:.82rem">
+          Download FFmpeg →
+        </a>
+        &nbsp;or run:
+        <code style="background:#0a0d18;padding:1px 6px;border-radius:3px;font-size:.78rem">
+          winget install ffmpeg
+        </code>`;
     }
-});
+  });
 
+// ── Test Gemini ───────────────────────────────────────────────
 async function testGemini() {
-    document.getElementById('test-btn').disabled = true;
-    document.getElementById('test-btn').innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Testing…';
-    document.getElementById('test-result').style.display = 'none';
-    try {
-        const res = await fetch('/api/settings/test-gemini', { method: 'POST', headers: {'Content-Type':'application/json'}, body: '{}' });
-        const data = await res.json();
-        document.getElementById('test-status').innerHTML = data.success
-            ? '<span style="color:#51cf66;">✓ Connected</span>'
-            : '<span style="color:#ff6b6b;">✗ Failed</span>';
-        document.getElementById('test-latency').textContent = (data.data?.latency_ms || '–') + ' ms';
-        document.getElementById('test-response').textContent = data.data?.response || data.error || '';
-        document.getElementById('test-result').style.display = 'block';
-    } catch(e) {
-        alert('Request failed: ' + e.message);
-    } finally {
-        document.getElementById('test-btn').disabled = false;
-        document.getElementById('test-btn').innerHTML = '<i class="fas fa-plug me-2"></i> Test Connection';
-    }
+  const btn = document.getElementById('test-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Testing…';
+  document.getElementById('test-result').style.display = 'none';
+
+  try {
+    const res  = await fetch('/api/settings/test-gemini', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: '{}',
+    });
+    const data = await res.json();
+
+    document.getElementById('test-status').innerHTML = data.success
+      ? '<span style="color:#51cf66"><i class="fas fa-check-circle"></i> Connected</span>'
+      : '<span style="color:#ff6b6b"><i class="fas fa-times-circle"></i> Failed</span>';
+    document.getElementById('test-latency').textContent =
+      (data.data?.latency_ms ?? '–') + ' ms';
+    document.getElementById('test-response').textContent =
+      data.data?.response || data.error || '';
+    document.getElementById('test-result').style.display = 'block';
+  } catch(e) {
+    alert('Request failed: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-plug me-2"></i> Test Connection';
+  }
 }
 </script>
 {% endblock %}

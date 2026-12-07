@@ -116,6 +116,67 @@ def init_db():
             is_user_uploaded INTEGER DEFAULT 0,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );
+
+        -- AutoClipper: one row per upload/job
+        CREATE TABLE IF NOT EXISTS autoclipper_jobs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            original_filename TEXT NOT NULL,
+            source_path TEXT NOT NULL,
+            video_duration REAL,
+            num_clips INTEGER DEFAULT 5,
+            clip_duration INTEGER DEFAULT 30,
+            enable_voiceover INTEGER DEFAULT 1,
+            enable_music INTEGER DEFAULT 0,
+            enable_subtitles INTEGER DEFAULT 1,
+            enable_watermark INTEGER DEFAULT 1,
+            voice_id TEXT DEFAULT 'hi-IN-SwaraNeural',
+            music_id INTEGER,
+            original_vol REAL DEFAULT 0.20,
+            voiceover_vol REAL DEFAULT 1.00,
+            music_vol REAL DEFAULT 0.12,
+            status TEXT DEFAULT 'pending',
+            -- pending|detecting|transcribing|scoring|generating|complete|failed
+            progress INTEGER DEFAULT 0,
+            status_message TEXT DEFAULT '',
+            error_message TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+
+        -- AutoClipper: one row per generated clip
+        CREATE TABLE IF NOT EXISTS autoclipper_clips (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            job_id INTEGER REFERENCES autoclipper_jobs(id) ON DELETE CASCADE,
+            clip_index INTEGER,
+            start_time REAL,
+            end_time REAL,
+            duration REAL,
+            score REAL DEFAULT 0,
+            score_reason TEXT,
+            raw_clip_path TEXT,
+            final_clip_path TEXT,
+            srt_path TEXT,
+            voiceover_path TEXT,
+            hindi_script TEXT,
+            thumbnail_path TEXT,
+            status TEXT DEFAULT 'pending',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+
+        -- Video Editor render jobs
+        CREATE TABLE IF NOT EXISTS editor_jobs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            source_path TEXT NOT NULL,
+            output_path TEXT,
+            operation TEXT NOT NULL,
+            params TEXT,
+            status TEXT DEFAULT 'pending',
+            progress INTEGER DEFAULT 0,
+            status_message TEXT DEFAULT '',
+            error_message TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
     ''')
 
     conn.commit()

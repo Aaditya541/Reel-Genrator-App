@@ -1,0 +1,295 @@
+{% extends "base.html" %}
+{% block title %}Job #{{ job.id }} — AI AutoClipper{% endblock %}
+{% block page_title %}AutoClipper Job #{{ job.id }}{% endblock %}
+
+{% block extra_head %}
+<style>
+.clip-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:16px; margin-top:16px; }
+.clip-card { background:#0d1120; border:1px solid var(--border); border-radius:12px; overflow:hidden; transition:all .2s; }
+.clip-card:hover { border-color:var(--gold); }
+.clip-video-wrap { background:#000; position:relative; }
+.clip-video-wrap video { width:100%; max-height:200px; display:block; }
+.clip-body { padding:12px; }
+.clip-title { font-size:.82rem; font-weight:600; color:var(--text); margin-bottom:4px; }
+.clip-meta  { font-size:.75rem; color:var(--text-muted); margin-bottom:8px; }
+.clip-actions { display:flex; gap:6px; flex-wrap:wrap; }
+.badge { display:inline-block; padding:2px 9px; border-radius:10px; font-size:.68rem; font-weight:600; }
+.badge-complete   { background:rgba(34,197,94,.15); color:#22c55e; }
+.badge-failed     { background:rgba(239,68,68,.15); color:#ef4444; }
+.badge-pending    { background:rgba(100,116,139,.2); color:#94a3b8; }
+.badge-processing { background:rgba(251,191,36,.15); color:#fbbf24; }
+.badge-finalized  { background:rgba(99,102,241,.15); color:#818cf8; }
+.badge-partial    { background:rgba(249,115,22,.15); color:#fb923c; }
+.btn-gold-sm { padding:6px 14px; border-radius:7px; font-size:.78rem; font-weight:600;
+               background:linear-gradient(135deg,var(--gold),#b8960c); border:none;
+               color:#000; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; gap:5px; }
+.btn-outline-sm { padding:6px 14px; border-radius:7px; font-size:.78rem; font-weight:600;
+                  background:none; border:1px solid var(--border); color:var(--text-muted);
+                  cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; gap:5px; }
+.btn-outline-sm:hover { border-color:var(--gold); color:var(--gold); }
+.btn-danger-sm { padding:6px 14px; border-radius:7px; font-size:.78rem; font-weight:600;
+                 background:none; border:1px solid var(--red); color:#ff6b6b;
+                 cursor:pointer; display:inline-flex; align-items:center; gap:5px; }
+.info-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:12px; }
+.info-cell { background:#090d16; border:1px solid var(--border); border-radius:8px; padding:12px; }
+.info-label { font-size:.7rem; color:var(--text-muted); margin-bottom:4px; }
+.info-value { font-size:.9rem; font-weight:600; color:var(--text); }
+.spin { display:inline-block;width:14px;height:14px;border:2px solid rgba(212,175,55,.2);
+        border-top-color:var(--gold);border-radius:50%;animation:sp .7s linear infinite }
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Back button -->
+<div style="margin-bottom:16px">
+  <a href="/autoclipper" style="color:var(--gold);font-size:.85rem;text-decoration:none">
+    <i class="fas fa-arrow-left"></i> Back to AutoClipper
+  </a>
+</div>
+
+<!-- Page header -->
+<div class="page-header mb-4">
+  <h1 style="font-size:1.4rem;font-weight:700">
+    <i class="fas fa-scissors" style="color:var(--gold)"></i>
+    Job #{{ job.id }} — {{ job.original_filename }}
+  </h1>
+  <p style="color:var(--text-muted);font-size:.82rem;margin-top:4px">
+    {{ job.created_at }}
+  </p>
+</div>
+
+<!-- Job info cards -->
+<div class="info-grid mb-4">
+  <div class="info-cell">
+    <div class="info-label">Status</div>
+    <div class="info-value">
+      <span class="badge badge-{{ job.status }}">{{ job.status }}</span>
+    </div>
+  </div>
+  <div class="info-cell">
+    <div class="info-label">Clips Requested</div>
+    <div class="info-value">{{ job.num_clips }}</div>
+  </div>
+  <div class="info-cell">
+    <div class="info-label">Clip Duration</div>
+    <div class="info-value">{{ job.clip_duration }}s</div>
+  </div>
+  <div class="info-cell">
+    <div class="info-label">Hindi Voiceover</div>
+    <div class="info-value">{{ 'Yes' if job.enable_voiceover else 'No' }}</div>
+  </div>
+  <div class="info-cell">
+    <div class="info-label">Subtitles</div>
+    <div class="info-value">{{ 'Yes' if job.enable_subtitles else 'No' }}</div>
+  </div>
+  <div class="info-cell">
+    <div class="info-label">Watermark</div>
+    <div class="info-value">{{ 'Yes' if job.enable_watermark else 'No' }}</div>
+  </div>
+</div>
+
+<!-- Status message -->
+{% if job.status_message %}
+<div style="background:rgba(212,175,55,.07);border:1px solid rgba(212,175,55,.2);
+            border-radius:8px;padding:11px 16px;margin-bottom:20px;font-size:.85rem;
+            color:var(--text-muted)">
+  <i class="fas fa-info-circle" style="color:var(--gold)"></i>
+  {{ job.status_message }}
+</div>
+{% endif %}
+
+{% if job.error_message %}
+<div style="background:rgba(193,18,31,.1);border:1px solid var(--red);
+            border-radius:8px;padding:11px 16px;margin-bottom:20px;font-size:.85rem;
+            color:#ff6b6b">
+  <i class="fas fa-exclamation-circle"></i>
+  {{ job.error_message }}
+</div>
+{% endif %}
+
+<!-- Action buttons -->
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px">
+  <a href="/api/autoclipper/download/all/{{ job.id }}" class="btn-gold-sm">
+    <i class="fas fa-download"></i> Download All ZIP
+  </a>
+  {% if job.status in ['complete', 'partial'] %}
+  <button onclick="completeClipping({{ job.id }})" class="btn-outline-sm"
+          style="border-color:#22c55e;color:#22c55e">
+    <i class="fas fa-save"></i> Save to Library
+  </button>
+  {% endif %}
+  <button onclick="retryFailed({{ job.id }})" class="btn-outline-sm" id="btnRetry" style="display:none">
+    <i class="fas fa-redo"></i> Retry Failed Clips
+  </button>
+</div>
+
+<!-- Clips grid -->
+<div style="font-size:.85rem;font-weight:600;color:var(--text-muted);margin-bottom:8px;
+            text-transform:uppercase;letter-spacing:.5px">
+  Generated Clips
+  <span id="clipSummary" style="margin-left:8px;font-size:.75rem;font-weight:400"></span>
+</div>
+
+<div class="clip-grid" id="clipsGrid">
+  <div style="color:var(--text-muted);font-size:.82rem;padding:20px">
+    <span class="spin"></span> Loading clips…
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="jobToasts" style="position:fixed;bottom:22px;right:22px;z-index:9999;
+     display:flex;flex-direction:column;gap:7px"></div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const JOB_ID = {{ job.id }};
+
+function toast(msg, type='info') {
+  const c = document.getElementById('jobToasts');
+  const d = document.createElement('div');
+  const bg = type==='success'?'#1a4a2a':type==='error'?'#3a1010':'#1a2a3a';
+  const bc = type==='success'?'#22c55e':type==='error'?'#ef4444':'#60a5fa';
+  d.style.cssText = `background:${bg};border:1px solid ${bc};color:#fff;padding:10px 16px;border-radius:8px;font-size:.82rem;min-width:200px`;
+  d.textContent = msg;
+  c.appendChild(d);
+  setTimeout(() => d.remove(), 4000);
+}
+
+function fmtTime(s) {
+  if (!s && s!==0) return '—';
+  const m = Math.floor(s/60);
+  const sec = Math.floor(s%60);
+  return `${m}:${String(sec).padStart(2,'0')}`;
+}
+
+async function loadClips() {
+  try {
+    const r = await fetch(`/api/autoclipper/job/${JOB_ID}`);
+    const j = await r.json();
+    if (!j.success) { document.getElementById('clipsGrid').innerHTML='<p style="color:#ef4444">Failed to load clips.</p>'; return; }
+
+    const clips = j.data.clips;
+    const nDone   = clips.filter(c=>c.status==='complete').length;
+    const nFailed = clips.filter(c=>c.status==='failed').length;
+
+    document.getElementById('clipSummary').textContent =
+      `${nDone} complete · ${nFailed} failed · ${clips.length} total`;
+
+    if (nFailed > 0) document.getElementById('btnRetry').style.display = 'inline-flex';
+
+    if (!clips.length) {
+      document.getElementById('clipsGrid').innerHTML =
+        '<p style="color:var(--text-muted)">No clips found for this job.</p>';
+      return;
+    }
+
+    document.getElementById('clipsGrid').innerHTML = clips.map(clip => {
+      const timeStr = `${fmtTime(clip.start_time)} → ${fmtTime(clip.end_time)}`;
+      const badge   = `<span class="badge badge-${clip.status}">${clip.status}</span>`;
+
+      let videoHtml = '';
+      if (clip.final_url) {
+        videoHtml = `
+          <div class="clip-video-wrap">
+            <video controls preload="none" poster="${clip.thumbnail_url||''}"
+                   style="width:100%;max-height:200px;background:#000">
+              <source src="${clip.final_url}" type="video/mp4">
+            </video>
+          </div>`;
+      } else if (clip.thumbnail_url) {
+        videoHtml = `
+          <div class="clip-video-wrap" style="background:#000;text-align:center;padding:10px">
+            <img src="${clip.thumbnail_url}" style="max-height:140px;object-fit:cover;border-radius:4px">
+          </div>`;
+      } else {
+        videoHtml = `
+          <div style="background:#050810;height:120px;display:flex;align-items:center;
+                      justify-content:center;color:var(--text-muted);font-size:1.5rem">
+            <i class="fas fa-film"></i>
+          </div>`;
+      }
+
+      let actions = '';
+      if (clip.final_url) {
+        actions += `<a href="${clip.download_url}" class="btn-gold-sm" download>
+          <i class="fas fa-download"></i> MP4</a>`;
+        actions += `<a href="/splitscreen?video=${encodeURIComponent(clip.final_url)}"
+          class="btn-outline-sm">
+          <i class="fas fa-columns"></i> Split Screen</a>`;
+      }
+      if (clip.srt_path) {
+        actions += `<a href="/api/autoclipper/download/subtitle/${clip.id}"
+          class="btn-outline-sm" download>
+          <i class="fas fa-closed-captioning"></i> SRT</a>`;
+      }
+      if (clip.status === 'failed') {
+        actions += `<button onclick="retryClip(${clip.id})" class="btn-danger-sm">
+          <i class="fas fa-redo"></i> Retry</button>`;
+      }
+
+      return `
+        <div class="clip-card" id="clip-${clip.id}">
+          ${videoHtml}
+          <div class="clip-body">
+            <div class="clip-title">Short ${clip.clip_index+1} &nbsp; ${badge}</div>
+            <div class="clip-meta">
+              <i class="fas fa-clock" style="color:var(--gold)"></i> ${timeStr} &nbsp;
+              ${clip.duration}s
+              ${clip.score ? `· Score: ${(clip.score*100).toFixed(0)}%` : ''}
+            </div>
+            ${clip.score_reason ? `<div style="font-size:.7rem;color:var(--text-muted);margin-bottom:6px">${clip.score_reason}</div>` : ''}
+            <div class="clip-actions">${actions}</div>
+          </div>
+        </div>`;
+    }).join('');
+
+  } catch(e) {
+    document.getElementById('clipsGrid').innerHTML = `<p style="color:#ef4444">Error: ${e.message}</p>`;
+  }
+}
+
+async function retryClip(clipId) {
+  toast('Retrying clip…', 'info');
+  try {
+    const r = await fetch(`/api/autoclipper/clip/${clipId}/retry`, {method:'POST'});
+    const j = await r.json();
+    if (j.success) { toast('Retry started. Refresh in a minute.', 'success'); }
+    else { toast(j.error, 'error'); }
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+async function retryFailed(jobId) {
+  // Retry all failed clips
+  try {
+    const r = await fetch(`/api/autoclipper/job/${jobId}`);
+    const j = await r.json();
+    if (!j.success) return;
+    const failed = j.data.clips.filter(c=>c.status==='failed');
+    for (const clip of failed) {
+      await fetch(`/api/autoclipper/clip/${clip.id}/retry`, {method:'POST'});
+    }
+    toast(`Retrying ${failed.length} failed clip(s)…`, 'info');
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+async function completeClipping(jobId) {
+  try {
+    const r = await fetch(`/api/autoclipper/job/${jobId}/complete`, {method:'POST',
+      headers:{'Content-Type':'application/json'}, body:'{}'});
+    const j = await r.json();
+    if (j.success) {
+      toast(j.data.message, 'success');
+    } else {
+      toast(j.error, 'error');
+    }
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+// Load on page ready
+loadClips();
+</script>
+{% endblock %}

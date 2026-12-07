@@ -335,28 +335,51 @@ class AudioMixerService:
         self._run(cmd)
 
     def _add_watermark(self, video_path, output_path, text, position, opacity, fontsize):
-        """Burn text watermark onto video."""
-        position_map = {
-            'top-right':    'x=w-tw-20:y=20',
-            'top-left':     'x=20:y=20',
-            'bottom-right': 'x=w-tw-20:y=h-th-20',
-            'bottom-left':  'x=20:y=h-th-20',
-        }
-        pos_expr = position_map.get(position, position_map['top-right'])
-        drawtext = (
-            f"drawtext=text='{text}':"
-            f"fontsize={fontsize}:"
-            f"fontcolor=white@{opacity}:"
-            f"box=1:boxcolor=black@{opacity * 0.4}:boxborderw=5:"
-            f"{pos_expr}"
+        """Burn KAALDARSHAN logo image watermark. Falls back to text if PNG missing."""
+        logo_path = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+            'static', 'assets', 'watermark.png'
         )
-        cmd = [
-            'ffmpeg', '-y', '-i', video_path,
-            '-vf', drawtext,
-            '-c:v', 'libx264', '-preset', 'fast', '-crf', '23',
-            '-c:a', 'copy',
-            output_path,
-        ]
+        if os.path.isfile(logo_path):
+            pos_map = {
+                'top-right':    'W-w-20:20',
+                'top-left':     '20:20',
+                'bottom-right': 'W-w-20:H-h-20',
+                'bottom-left':  '20:H-h-20',
+            }
+            pos_expr = pos_map.get(position, 'W-w-20:20')
+            fc = (
+                f"[1:v]scale=iw*0.18:-1,"
+                f"colorchannelmixer=aa={opacity}[wm];"
+                f"[0:v][wm]overlay={pos_expr}"
+            )
+            cmd = [
+                'ffmpeg', '-y', '-i', video_path, '-i', logo_path,
+                '-filter_complex', fc,
+                '-c:v', 'libx264', '-preset', 'fast', '-crf', '23',
+                '-c:a', 'copy', output_path,
+            ]
+        else:
+            pos_map_txt = {
+                'top-right':    'x=w-tw-20:y=20',
+                'top-left':     'x=20:y=20',
+                'bottom-right': 'x=w-tw-20:y=h-th-20',
+                'bottom-left':  'x=20:y=h-th-20',
+            }
+            pos_expr = pos_map_txt.get(position, 'x=w-tw-20:y=20')
+            drawtext = (
+                f"drawtext=text='{text}':"
+                f"fontsize={fontsize}:"
+                f"fontcolor=white@{opacity}:"
+                f"box=1:boxcolor=black@{opacity * 0.4}:boxborderw=5:"
+                f"{pos_expr}"
+            )
+            cmd = [
+                'ffmpeg', '-y', '-i', video_path,
+                '-vf', drawtext,
+                '-c:v', 'libx264', '-preset', 'fast', '-crf', '23',
+                '-c:a', 'copy', output_path,
+            ]
         self._run(cmd)
 
     def _has_audio_stream(self, video_path):

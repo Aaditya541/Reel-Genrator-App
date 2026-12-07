@@ -1,120 +1,269 @@
 {% extends "base.html" %}
-{% set active_page = 'dashboard' %}
-
 {% block title %}Dashboard – KAALDARSHAN AI STUDIO{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
 
 {% block content %}
-<div class="page-header">
-    <h1>⚡ KAALDARSHAN AI STUDIO</h1>
-    <p>Your AI-powered YouTube Shorts creation platform</p>
+
+<!-- Welcome Banner -->
+<div class="welcome-banner">
+  <div class="d-flex align-items-start gap-3">
+    <div>
+      <h1>Welcome to KAALDARSHAN AI STUDIO</h1>
+      <p>Your AI-powered cinematic YouTube Shorts creation platform. Generate stories, scenes, voice, and compose videos — all in one place.</p>
+    </div>
+    <a href="/create" class="btn-gold ms-auto text-nowrap">
+      <i class="fas fa-plus"></i> New Video
+    </a>
+  </div>
 </div>
 
-<!-- Stats row -->
-<div class="row g-3 mb-4" id="stats-row">
-    <div class="col-6 col-md-3">
-        <div class="stat-card">
-            <div class="stat-value" id="stat-projects">–</div>
-            <div class="stat-label">Total Projects</div>
-        </div>
+<!-- Stats Row -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-card-icon">
+        <i class="fas fa-folder-open"></i>
+      </div>
+      <div class="stat-value" id="stat-projects">–</div>
+      <div class="stat-label">Total Projects</div>
     </div>
-    <div class="col-6 col-md-3">
-        <div class="stat-card">
-            <div class="stat-value" id="stat-stories">–</div>
-            <div class="stat-label">Stories Generated</div>
-        </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-card-icon">
+        <i class="fas fa-book-open"></i>
+      </div>
+      <div class="stat-value" id="stat-stories">–</div>
+      <div class="stat-label">Stories Generated</div>
     </div>
-    <div class="col-6 col-md-3">
-        <div class="stat-card">
-            <div class="stat-value" id="stat-videos">–</div>
-            <div class="stat-label">Videos Created</div>
-        </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-card-icon">
+        <i class="fas fa-video"></i>
+      </div>
+      <div class="stat-value" id="stat-videos">–</div>
+      <div class="stat-label">Videos Created</div>
     </div>
-    <div class="col-6 col-md-3">
-        <div class="stat-card">
-            <div class="stat-value" id="stat-voices">–</div>
-            <div class="stat-label">Voice Files</div>
-        </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-card-icon">
+        <i class="fas fa-microphone"></i>
+      </div>
+      <div class="stat-value" id="stat-voices">–</div>
+      <div class="stat-label">Voice Files</div>
     </div>
+  </div>
 </div>
 
-<!-- Quick actions -->
-<div class="card-dark mb-4">
-    <h5 style="color:var(--gold);margin-bottom:16px;">Quick Actions</h5>
-    <div class="row g-2">
-        <div class="col-6 col-md-4 col-lg-2">
-            <a href="/story" class="btn-gold d-block text-center text-decoration-none py-2">
-                <i class="fas fa-book-open me-1"></i> New Story
-            </a>
-        </div>
-        <div class="col-6 col-md-4 col-lg-2">
-            <a href="/scene" class="btn btn-outline-secondary d-block text-center py-2" style="border-color:var(--border);color:var(--text-muted);">
-                <i class="fas fa-film me-1"></i> Scenes
-            </a>
-        </div>
-        <div class="col-6 col-md-4 col-lg-2">
-            <a href="/voice" class="btn btn-outline-secondary d-block text-center py-2" style="border-color:var(--border);color:var(--text-muted);">
-                <i class="fas fa-microphone me-1"></i> Voice
-            </a>
-        </div>
-        <div class="col-6 col-md-4 col-lg-2">
-            <a href="/image-prompts" class="btn btn-outline-secondary d-block text-center py-2" style="border-color:var(--border);color:var(--text-muted);">
-                <i class="fas fa-image me-1"></i> Images
-            </a>
-        </div>
-        <div class="col-6 col-md-4 col-lg-2">
-            <a href="/seo" class="btn btn-outline-secondary d-block text-center py-2" style="border-color:var(--border);color:var(--text-muted);">
-                <i class="fas fa-search me-1"></i> SEO
-            </a>
-        </div>
-        <div class="col-6 col-md-4 col-lg-2">
-            <a href="/editor" class="btn btn-outline-secondary d-block text-center py-2" style="border-color:var(--border);color:var(--text-muted);">
-                <i class="fas fa-cut me-1"></i> Editor
-            </a>
-        </div>
+<!-- Quick Actions -->
+<div class="kd-card mb-4">
+  <div class="card-header-gold mb-3">
+    <i class="fas fa-bolt"></i> Quick Actions
+  </div>
+  <div class="row g-2">
+    <div class="col-6 col-md-4 col-lg-2">
+      <a href="/create" class="quick-action-btn">
+        <span class="qa-icon"><i class="fas fa-film"></i></span>
+        <span class="qa-label">Create Video</span>
+      </a>
     </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <a href="/story" class="quick-action-btn">
+        <span class="qa-icon"><i class="fas fa-book-open"></i></span>
+        <span class="qa-label">Story</span>
+      </a>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <a href="/scene" class="quick-action-btn">
+        <span class="qa-icon"><i class="fas fa-layer-group"></i></span>
+        <span class="qa-label">Scenes</span>
+      </a>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <a href="/voice" class="quick-action-btn">
+        <span class="qa-icon"><i class="fas fa-microphone"></i></span>
+        <span class="qa-label">Voice</span>
+      </a>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <a href="/seo" class="quick-action-btn">
+        <span class="qa-icon"><i class="fas fa-search"></i></span>
+        <span class="qa-label">SEO</span>
+      </a>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <a href="/projects" class="quick-action-btn">
+        <span class="qa-icon"><i class="fas fa-folder-open"></i></span>
+        <span class="qa-label">Library</span>
+      </a>
+    </div>
+  </div>
 </div>
 
-<!-- Recent projects -->
-<div class="card-dark">
-    <h5 style="color:var(--gold);margin-bottom:16px;">Recent Projects</h5>
-    <div id="recent-projects">
-        <p style="color:var(--text-muted);">Loading…</p>
+<!-- Recent Projects -->
+<div class="kd-card mb-4">
+  <div class="d-flex align-items-center justify-content-between mb-3">
+    <div class="card-header-gold mb-0">
+      <i class="fas fa-clock"></i> Recent Projects
     </div>
+    <a href="/projects" class="btn-ghost" style="font-size:0.8rem;">View All <i class="fas fa-arrow-right ms-1"></i></a>
+  </div>
+  <div id="recent-projects-container">
+    <div class="loading-state">
+      <div class="spinner-gold mx-auto"></div>
+    </div>
+  </div>
 </div>
+
+<!-- Feature Overview -->
+<div class="kd-card">
+  <div class="card-header-gold mb-4">
+    <i class="fas fa-stars"></i> Platform Features
+  </div>
+  <div class="row g-3">
+    <div class="col-6 col-md-4 col-lg-3">
+      <a href="/story" class="feature-card">
+        <div class="feature-card-icon"><i class="fas fa-book-open"></i></div>
+        <div class="feature-card-title">AI Story Generator</div>
+        <div class="feature-card-desc">Generate original cinematic stories with Gemini AI across 10 categories.</div>
+      </a>
+    </div>
+    <div class="col-6 col-md-4 col-lg-3">
+      <a href="/scene" class="feature-card">
+        <div class="feature-card-icon"><i class="fas fa-layer-group"></i></div>
+        <div class="feature-card-title">Scene Generator</div>
+        <div class="feature-card-desc">Break stories into production-ready scenes with voiceover and visual prompts.</div>
+      </a>
+    </div>
+    <div class="col-6 col-md-4 col-lg-3">
+      <a href="/image-prompts" class="feature-card">
+        <div class="feature-card-icon"><i class="fas fa-image"></i></div>
+        <div class="feature-card-title">Image Prompts</div>
+        <div class="feature-card-desc">Create detailed 9:16 image prompts for Midjourney, DALL-E, and Stable Diffusion.</div>
+      </a>
+    </div>
+    <div class="col-6 col-md-4 col-lg-3">
+      <a href="/video" class="feature-card">
+        <div class="feature-card-icon"><i class="fas fa-video"></i></div>
+        <div class="feature-card-title">Video Generator</div>
+        <div class="feature-card-desc">Upload your own clips and check free local tool status. All processing is done with FFmpeg locally.</div>
+      </a>
+    </div>
+    <div class="col-6 col-md-4 col-lg-3">
+      <a href="/voice" class="feature-card">
+        <div class="feature-card-icon"><i class="fas fa-microphone"></i></div>
+        <div class="feature-card-title">Voice Generator</div>
+        <div class="feature-card-desc">Generate Hindi, Gujarati, and English voiceovers with gTTS.</div>
+      </a>
+    </div>
+    <div class="col-6 col-md-4 col-lg-3">
+      <a href="/editor" class="feature-card">
+        <div class="feature-card-icon"><i class="fas fa-cut"></i></div>
+        <div class="feature-card-title">Video Editor</div>
+        <div class="feature-card-desc">Compose clips, audio, watermark, and subtitles using FFmpeg.</div>
+      </a>
+    </div>
+    <div class="col-6 col-md-4 col-lg-3">
+      <a href="/seo" class="feature-card">
+        <div class="feature-card-icon"><i class="fas fa-search"></i></div>
+        <div class="feature-card-title">YouTube SEO</div>
+        <div class="feature-card-desc">Generate titles, descriptions, hashtags, and keywords optimised for Shorts.</div>
+      </a>
+    </div>
+    <div class="col-6 col-md-4 col-lg-3">
+      <a href="/projects" class="feature-card">
+        <div class="feature-card-icon"><i class="fas fa-folder-open"></i></div>
+        <div class="feature-card-title">Project Library</div>
+        <div class="feature-card-desc">Browse, search, and manage all your saved projects and media files.</div>
+      </a>
+    </div>
+    <div class="col-6 col-md-4 col-lg-3">
+      <a href="/autoclipper" class="feature-card">
+        <div class="feature-card-icon"><i class="fas fa-scissors"></i></div>
+        <div class="feature-card-title">AI AutoClipper</div>
+        <div class="feature-card-desc">Upload a long video → auto-detect highlights → generate Hindi Shorts with voiceover. 100% local FFmpeg.</div>
+      </a>
+    </div>
+    <div class="col-6 col-md-4 col-lg-3">
+      <a href="/hindi-voiceover" class="feature-card">
+        <div class="feature-card-icon"><i class="fas fa-microphone-alt"></i></div>
+        <div class="feature-card-title">Hindi Voiceover</div>
+        <div class="feature-card-desc">Generate natural Hindi narration with Edge-TTS (free), mix audio, add subtitles and watermark.</div>
+      </a>
+    </div>
+  </div>
+</div>
+
 {% endblock %}
 
-{% block extra_scripts %}
+{% block scripts %}
 <script>
-fetch('/api/dashboard/stats')
+(function () {
+  fetch('/api/dashboard/stats')
     .then(r => r.json())
     .then(res => {
-        if (!res.success) return;
-        const d = res.data;
-        document.getElementById('stat-projects').textContent = d.total_projects;
-        document.getElementById('stat-stories').textContent = d.stories_generated;
-        document.getElementById('stat-videos').textContent = d.videos_created;
-        document.getElementById('stat-voices').textContent = d.voice_files;
+      if (!res.success) return;
+      const d = res.data;
 
-        const container = document.getElementById('recent-projects');
-        if (!d.recent_projects.length) {
-            container.innerHTML = '<p style="color:var(--text-muted);">No projects yet. <a href="/story" style="color:var(--gold);">Create your first story →</a></p>';
-            return;
-        }
-        const rows = d.recent_projects.map(p => `
-            <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);">
-                <div>
-                    <span style="font-weight:600;">${p.title}</span>
-                    <span style="color:var(--text-muted);font-size:0.8rem;margin-left:8px;">${p.category || ''} · ${p.language || ''}</span>
-                </div>
-                <div style="display:flex;gap:8px;align-items:center;">
-                    <span style="font-size:0.75rem;padding:3px 8px;border-radius:20px;background:rgba(212,175,55,0.15);color:var(--gold);">${p.status}</span>
-                    <a href="/projects" style="color:var(--text-muted);font-size:0.8rem;">View</a>
-                </div>
-            </div>`).join('');
-        container.innerHTML = rows;
+      document.getElementById('stat-projects').textContent = d.total_projects ?? 0;
+      document.getElementById('stat-stories').textContent  = d.stories_generated ?? 0;
+      document.getElementById('stat-videos').textContent   = d.videos_created ?? 0;
+      document.getElementById('stat-voices').textContent   = d.voice_files ?? 0;
+
+      const container = document.getElementById('recent-projects-container');
+      const projects  = d.recent_projects || [];
+
+      if (!projects.length) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <span class="empty-state-icon"><i class="fas fa-folder-open"></i></span>
+            <div class="empty-state-title">No projects yet</div>
+            <div class="empty-state-desc">Create your first video to get started.</div>
+            <a href="/create" class="btn-gold mt-2">
+              <i class="fas fa-plus"></i> Create Video
+            </a>
+          </div>`;
+        return;
+      }
+
+      const rows = projects.map(p => `
+        <tr>
+          <td class="fw-600">${escapeHtml(p.title || 'Untitled')}</td>
+          <td><span class="badge-category">${escapeHtml(p.category || '–')}</span></td>
+          <td class="muted">${escapeHtml(p.language || '–')}</td>
+          <td>${statusBadge(p.status || 'draft')}</td>
+          <td class="muted">${formatDate(p.created_at)}</td>
+          <td>
+            <a href="/projects" class="btn-ghost" style="padding:4px 10px;font-size:0.75rem;">
+              <i class="fas fa-external-link-alt"></i>
+            </a>
+          </td>
+        </tr>`).join('');
+
+      container.innerHTML = `
+        <div class="table-responsive">
+          <table class="kd-table">
+            <thead>
+              <tr>
+                <th>Title</th>
+                <th>Category</th>
+                <th>Language</th>
+                <th>Status</th>
+                <th>Created</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>`;
     })
     .catch(() => {
-        document.getElementById('stat-projects').textContent = '–';
+      ['stat-projects','stat-stories','stat-videos','stat-voices'].forEach(id => {
+        document.getElementById(id).textContent = '–';
+      });
     });
+})();
 </script>
 {% endblock %}

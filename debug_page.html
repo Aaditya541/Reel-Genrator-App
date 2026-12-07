@@ -1,0 +1,2289 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI AutoClipper â€” KAALDARSHAN AI STUDIO</title>
+
+  <!-- Bootstrap 5.3 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Font Awesome 6 -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Custom Stylesheet -->
+  <link rel="stylesheet" href="/static/css/style.css">
+
+  
+<style>
+/* â”€â”€ Layout â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.ac-grid { display: grid; grid-template-columns: 400px 1fr; gap: 20px; }
+@media(max-width:1100px){ .ac-grid { grid-template-columns:1fr; } }
+
+/* â”€â”€ Upload zone â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.upload-zone {
+  border: 2px dashed var(--border);
+  border-radius: 14px;
+  padding: 36px 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: all .25s;
+  background: #090d16;
+  position: relative;  /* REQUIRED to contain absolute file input */
+  z-index: 1;
+}
+.upload-zone:hover, .upload-zone.drag-over {
+  border-color: var(--gold);
+  background: rgba(212,175,55,.06);
+}
+.upload-zone .uz-icon { font-size: 2.4rem; color: var(--gold); margin-bottom:10px; }
+.upload-zone .uz-label { font-size:.9rem; color:var(--text-muted); }
+.upload-zone .uz-formats { font-size:.72rem; color:#4a5568; margin-top:6px; }
+.upload-zone input[type=file] {
+  position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100%;
+  z-index: 2;  /* above .upload-zone content, below tab buttons */
+}
+
+/* â”€â”€ Video info card â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.video-info-card {
+  background:#090d16; border:1px solid var(--border);
+  border-radius:10px; padding:14px 16px; margin-top:14px; display:none;
+}
+.vi-row { display:flex; justify-content:space-between; font-size:.8rem;
+           color:var(--text-muted); margin-bottom:4px; }
+.vi-row strong { color:var(--text); }
+
+/* â”€â”€ Option card â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.opt-card {
+  background:#0d1120; border:1px solid var(--border);
+  border-radius:12px; padding:18px; margin-bottom:14px;
+  position:relative;   /* scope any absolute children */
+}
+.opt-card-title { font-size:.8rem; font-weight:600; color:var(--gold);
+                  text-transform:uppercase; letter-spacing:.8px; margin-bottom:12px; }
+
+/* â”€â”€ Pill selector â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.pill-group { display:flex; flex-wrap:wrap; gap:8px; }
+.pill {
+  padding:5px 14px; border-radius:20px; font-size:.8rem; cursor:pointer;
+  border:1px solid var(--border); background:#090d16; color:var(--text-muted);
+  transition:all .2s; position:relative; z-index:2; user-select:none;
+}
+.pill:hover { border-color:var(--gold); color:var(--gold); }
+.pill.active { background:rgba(212,175,55,.15); border-color:var(--gold); color:var(--gold); font-weight:600; }
+
+/* â”€â”€ Toggle switch â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.toggle-row { display:flex; align-items:center; justify-content:space-between;
+              padding:8px 0; border-bottom:1px solid #1a2035; position:relative; z-index:2; }
+.toggle-row:last-child { border-bottom:none; }
+.toggle-label { font-size:.85rem; color:var(--text-muted); pointer-events:none; }
+.toggle-label i { color:var(--gold); margin-right:6px; }
+.toggle-switch { position:relative; width:40px; height:22px; z-index:3; cursor:pointer; }
+.toggle-switch input { opacity:0; width:0; height:0; }
+.toggle-slider {
+  position:absolute; cursor:pointer; inset:0;
+  background:#1a2035; border-radius:22px; transition:.3s;
+}
+.toggle-slider:before {
+  content:''; position:absolute; width:16px; height:16px;
+  left:3px; bottom:3px; background:#fff; border-radius:50%; transition:.3s;
+}
+.toggle-switch input:checked + .toggle-slider { background:var(--gold); }
+.toggle-switch input:checked + .toggle-slider:before { transform:translateX(18px); }
+
+/* â”€â”€ Volume sliders â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.vol-row { display:flex; align-items:center; gap:10px; margin-bottom:10px; position:relative; z-index:2; }
+.vol-name { font-size:.75rem; color:var(--text-muted); min-width:140px; }
+.vol-val { font-size:.75rem; color:var(--gold); min-width:36px; text-align:right; }
+input[type=range] { flex:1; accent-color:var(--gold); cursor:pointer; }
+
+/* â”€â”€ Generate button â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.btn-generate {
+  width:100%; padding:14px; font-size:1rem; font-weight:700;
+  background:linear-gradient(135deg,var(--gold),#b8960c);
+  border:none; border-radius:10px; color:#000; cursor:pointer;
+  transition:all .2s; display:flex; align-items:center; justify-content:center; gap:8px;
+  position:relative; z-index:5;
+}
+.btn-generate:hover { opacity:.9; transform:translateY(-1px); box-shadow:0 4px 20px rgba(212,175,55,.35); }
+.btn-generate:disabled { opacity:.45; transform:none; cursor:not-allowed; }
+
+/* â”€â”€ Progress â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.progress-section { display:none; margin-top:16px; }
+.progress-track { background:#1a2035; border-radius:10px; height:10px; overflow:hidden; }
+.progress-fill {
+  height:100%; width:0%; border-radius:10px;
+  background:linear-gradient(90deg,var(--gold),#ff9900);
+  transition:width .4s ease;
+}
+.progress-label { font-size:.82rem; color:var(--text-muted); margin-top:8px; }
+
+/* â”€â”€ Clips gallery â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.clips-gallery { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:16px; }
+.clip-card {
+  background:#0d1120; border:1px solid var(--border);
+  border-radius:12px; overflow:hidden; transition:all .2s;
+}
+.clip-card:hover { border-color:var(--gold); transform:translateY(-2px); }
+.clip-thumb {
+  width:100%; aspect-ratio:9/16; object-fit:cover; background:#050810;
+  display:flex; align-items:center; justify-content:center; color:var(--text-muted);
+  font-size:.8rem; max-height:160px;
+}
+.clip-thumb img { width:100%; height:160px; object-fit:cover; display:block; }
+.clip-thumb-placeholder { width:100%; height:160px; background:#0a0e1a;
+  display:flex; align-items:center; justify-content:center; flex-direction:column;
+  color:var(--text-muted); font-size:.75rem; gap:6px; }
+.clip-body { padding:12px; }
+.clip-num { font-size:.72rem; color:var(--gold); font-weight:700; margin-bottom:4px; }
+.clip-time { font-size:.78rem; color:var(--text-muted); margin-bottom:8px; }
+.clip-score { font-size:.7rem; color:#60a5fa; }
+.clip-actions { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
+.btn-sm-gold {
+  font-size:.75rem; padding:5px 12px; border-radius:6px; cursor:pointer;
+  background:linear-gradient(135deg,var(--gold),#b8960c); border:none; color:#000; font-weight:600;
+  position:relative; z-index:3; text-decoration:none; display:inline-flex; align-items:center; gap:4px;
+}
+.btn-sm-outline {
+  font-size:.75rem; padding:5px 12px; border-radius:6px; cursor:pointer;
+  background:none; border:1px solid var(--border); color:var(--text-muted);
+  position:relative; z-index:3; text-decoration:none; display:inline-flex; align-items:center; gap:4px;
+}
+.btn-sm-outline:hover { border-color:var(--gold); color:var(--gold); }
+
+/* â”€â”€ Status badge â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.badge-status {
+  display:inline-block; padding:2px 8px; border-radius:10px; font-size:.68rem; font-weight:600;
+}
+.badge-pending  { background:rgba(100,116,139,.2); color:#94a3b8; }
+.badge-processing { background:rgba(251,191,36,.15); color:#fbbf24; }
+.badge-complete { background:rgba(34,197,94,.15); color:#22c55e; }
+.badge-failed   { background:rgba(239,68,68,.15); color:#ef4444; }
+
+/* â”€â”€ Video modal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.video-modal-bg {
+  display:none; position:fixed; inset:0; background:rgba(0,0,0,.85);
+  z-index:9999; align-items:center; justify-content:center;
+}
+.video-modal-bg.open { display:flex; }
+.video-modal-inner { background:#0d1120; border:1px solid var(--border);
+  border-radius:14px; padding:16px; max-width:420px; width:95%; }
+.video-modal-inner video { width:100%; border-radius:8px; background:#000; }
+.modal-close { float:right; background:none; border:none; color:var(--text-muted);
+               font-size:1.1rem; cursor:pointer; }
+
+/* â”€â”€ Toast â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+#acToasts { position:fixed; bottom:24px; right:24px; z-index:10000;
+            display:flex; flex-direction:column; gap:8px; }
+.ac-toast {
+  padding:11px 18px; border-radius:8px; font-size:.85rem; min-width:220px;
+  animation:fadeUp .3s ease;
+}
+.ac-toast-success { background:#1a4a2a; border:1px solid #22c55e; color:#bbf7d0; }
+.ac-toast-error   { background:#3a1010; border:1px solid #ef4444; color:#fca5a5; }
+.ac-toast-info    { background:#1a2a3a; border:1px solid #60a5fa; color:#bfdbfe; }
+@keyframes fadeUp { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+/* â”€â”€ Spinner â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.spin { display:inline-block; width:16px; height:16px;
+        border:2px solid rgba(212,175,55,.2); border-top-color:var(--gold);
+        border-radius:50%; animation:spinAnim .7s linear infinite; }
+@keyframes spinAnim { to{transform:rotate(360deg)} }
+
+/* â”€â”€ Right-panel tabs â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.rp-tab {
+  padding:7px 14px; border-radius:20px; font-size:.8rem; cursor:pointer;
+  border:1px solid var(--border); background:#090d16; color:var(--text-muted);
+  transition:all .2s; display:inline-flex; align-items:center; gap:5px;
+  position:relative; z-index:5;
+}
+.rp-tab:hover { border-color:var(--gold); color:var(--gold); }
+.rp-tab.active { background:rgba(212,175,55,.15); border-color:var(--gold);
+                 color:var(--gold); font-weight:600; }
+
+/* â”€â”€ Ratio pills â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.ratio-pill {
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding:8px 4px; border-radius:7px; cursor:pointer; border:1px solid var(--border);
+  background:#090d16; color:var(--text-muted); transition:all .2s;
+}
+.ratio-pill:hover { border-color:var(--gold); color:var(--gold); }
+.ratio-pill.active { background:rgba(212,175,55,.15); border-color:var(--gold);
+                     color:var(--gold); font-weight:700; }
+
+/* â”€â”€ Fit pills â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.fit-pill {
+  padding:6px 12px; border-radius:20px; font-size:.78rem; cursor:pointer;
+  border:1px solid var(--border); background:#090d16; color:var(--text-muted);
+  transition:all .2s; display:inline-flex; align-items:center; gap:5px;
+}
+.fit-pill:hover { border-color:var(--gold); color:var(--gold); }
+.fit-pill.active { background:rgba(212,175,55,.15); border-color:var(--gold);
+                   color:var(--gold); font-weight:600; }
+
+/* â”€â”€ Recent jobs expanded row â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.job-expanded {
+  background:#090d16; border:1px solid var(--border); border-radius:8px;
+  padding:14px; margin-top:6px;
+}
+.job-clips-mini { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+.job-clip-mini {
+  background:#0d1120; border:1px solid var(--border); border-radius:7px;
+  padding:8px 10px; min-width:160px; flex:1;
+}
+.job-clip-mini:hover { border-color:var(--gold); }
+</style>
+
+</head>
+<body class="dark-theme">
+
+  <!-- â”€â”€ Loading Overlay â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
+  <div id="loadingOverlay">
+    <div class="loading-spinner"></div>
+    <p class="loading-message">Processingâ€¦</p>
+  </div>
+
+  <!-- â”€â”€ Mobile Overlay (closes sidebar) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
+  <div class="mobile-overlay" id="mobileOverlay" style="display:none;"></div>
+
+  <!-- â”€â”€ Sidebar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
+  <nav class="sidebar" id="sidebar">
+
+    <div class="sidebar-header">
+      <span class="sidebar-brand-icon">âš¡</span>
+      <div class="sidebar-brand-name">KAALDARSHAN</div>
+      <div class="sidebar-brand-tagline">AI Studio &bull; Cinematic Stories</div>
+    </div>
+
+    <ul class="sidebar-nav list-unstyled">
+
+      <li class="nav-item">
+        <a href="/" class="nav-link">
+          <i class="fas fa-home"></i>
+          <span>Dashboard</span>
+        </a>
+      </li>
+
+      <li class="nav-item">
+        <a href="/create" class="nav-link">
+          <i class="fas fa-film"></i>
+          <span>Create Video</span>
+        </a>
+      </li>
+
+      <li class="nav-item mt-1">
+        <div class="nav-section-title">AI Tools</div>
+      </li>
+
+      <li class="nav-item">
+        <a href="/story" class="nav-link">
+          <i class="fas fa-book-open"></i>
+          <span>Story Generator</span>
+        </a>
+      </li>
+
+      <li class="nav-item">
+        <a href="/scene" class="nav-link">
+          <i class="fas fa-layer-group"></i>
+          <span>Scene Generator</span>
+        </a>
+      </li>
+
+      <li class="nav-item">
+        <a href="/image-prompts" class="nav-link">
+          <i class="fas fa-image"></i>
+          <span>Image Prompts</span>
+        </a>
+      </li>
+
+      <li class="nav-item">
+        <a href="/video" class="nav-link">
+          <i class="fas fa-video"></i>
+          <span>Video Generator</span>
+        </a>
+      </li>
+
+      <li class="nav-item">
+        <a href="/voice" class="nav-link">
+          <i class="fas fa-microphone"></i>
+          <span>Voice Generator</span>
+        </a>
+      </li>
+
+      <li class="nav-item mt-1">
+        <div class="nav-section-title">Production</div>
+      </li>
+
+      <li class="nav-item">
+        <a href="/autoclipper" class="nav-link">
+          <i class="fas fa-scissors"></i>
+          <span>AI AutoClipper</span>
+        </a>
+      </li>
+
+      <li class="nav-item">
+        <a href="/splitscreen" class="nav-link">
+          <i class="fas fa-columns"></i>
+          <span>Split-Screen Editor</span>
+        </a>
+      </li>
+
+      <li class="nav-item">
+        <a href="/hindi-voiceover" class="nav-link">
+          <i class="fas fa-microphone-alt"></i>
+          <span>Hindi Voiceover</span>
+        </a>
+      </li>
+
+      <li class="nav-item">
+        <a href="/editor" class="nav-link">
+          <i class="fas fa-cut"></i>
+          <span>Video Editor</span>
+        </a>
+      </li>
+
+      <li class="nav-item">
+        <a href="/seo" class="nav-link">
+          <i class="fas fa-search"></i>
+          <span>YouTube SEO</span>
+        </a>
+      </li>
+
+      <li class="nav-item mt-1">
+        <div class="nav-section-title">Library</div>
+      </li>
+
+      <li class="nav-item">
+        <a href="/projects" class="nav-link">
+          <i class="fas fa-folder-open"></i>
+          <span>Project Library</span>
+        </a>
+      </li>
+
+      <li class="nav-item">
+        <a href="/settings" class="nav-link">
+          <i class="fas fa-cog"></i>
+          <span>Settings</span>
+        </a>
+      </li>
+
+    </ul>
+
+    <div class="sidebar-footer">
+      <div class="sidebar-version">KAALDARSHAN AI STUDIO v1.0.0</div>
+    </div>
+
+  </nav>
+  <!-- â”€â”€ End Sidebar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
+
+  <!-- â”€â”€ Main Content â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
+  <div class="main-content" id="mainContent">
+
+    <!-- Top Navbar -->
+    <div class="top-navbar">
+      <button class="hamburger-btn" id="hamburgerBtn" aria-label="Toggle sidebar">
+        <i class="fas fa-bars"></i>
+      </button>
+      <span class="page-title">AI AutoClipper</span>
+      <span class="navbar-brand-sm d-none d-md-block">
+        <i class="fas fa-film me-1" style="color:var(--gold);"></i> KAALDARSHAN
+      </span>
+    </div>
+
+    <!-- Flash Messages -->
+    
+      
+    
+
+    <!-- Page Content -->
+    <div class="content-wrapper">
+      
+
+<!-- Page header -->
+<div class="page-header mb-4">
+  <h1 style="font-size:1.5rem;font-weight:700">
+    <i class="fas fa-scissors" style="color:var(--gold)"></i> AI AutoClipper
+  </h1>
+  <p style="color:var(--text-muted);font-size:.85rem;margin-top:4px">
+    Upload a long video â†’ automatically find the best moments â†’ generate Hindi AI Shorts. No paid APIs required.
+  </p>
+</div>
+
+<!-- Notice bar -->
+<div style="background:rgba(212,175,55,.07);border:1px solid rgba(212,175,55,.22);border-radius:8px;
+            padding:10px 16px;margin-bottom:20px;font-size:.8rem;color:var(--text-muted)">
+  <i class="fas fa-check-circle" style="color:var(--gold)"></i>
+  <strong style="color:var(--gold)">100% Local:</strong>
+  FFmpeg scene detection Â· Audio energy analysis Â· Edge-TTS Hindi voiceover Â·
+  Gemini semantic scoring (optional, free tier) Â· No RunwayML Â· No Pika Â· No Stability.
+</div>
+
+<div class="ac-grid">
+
+  <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• LEFT PANEL â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+  <div>
+
+    <!-- Upload -->
+    <div class="opt-card" style="padding:0">
+      <div style="padding:18px 18px 0">
+        <div class="opt-card-title"><i class="fas fa-upload"></i> Step 1 â€” Video Source</div>
+      </div>
+
+      <!-- Source tabs -->
+      <div style="display:flex;border-bottom:1px solid var(--border);margin:0 18px;position:relative;z-index:10">
+        <button id="tabUpload" onclick="switchTab('upload')"
+          style="flex:1;padding:10px;background:none;border:none;border-bottom:2px solid var(--gold);
+                 color:var(--gold);font-size:.85rem;font-weight:600;cursor:pointer;position:relative;z-index:10">
+          <i class="fas fa-upload"></i> Upload File
+        </button>
+        <button id="tabYoutube" onclick="switchTab('youtube')"
+          style="flex:1;padding:10px;background:none;border:none;border-bottom:2px solid transparent;
+                 color:var(--text-muted);font-size:.85rem;font-weight:600;cursor:pointer;position:relative;z-index:10">
+          <i class="fab fa-youtube" style="color:#ff0000"></i> YouTube URL
+        </button>
+      </div>
+
+      <!-- Upload panel -->
+      <div id="panelUpload" style="padding:14px 18px 18px">
+        <div class="upload-zone" id="uploadZone">
+          <input type="file" id="videoFileInput" accept=".mp4,.mov,.mkv,.avi,.webm">
+          <div class="uz-icon"><i class="fas fa-cloud-upload-alt"></i></div>
+          <div class="uz-label">Drag &amp; drop your video here, or click to browse</div>
+          <div class="uz-formats">MP4 Â· MOV Â· MKV Â· AVI Â· WEBM &nbsp;|&nbsp; Max 2 GB</div>
+        </div>
+        <!-- Upload progress bar -->
+        <div id="uploadProgress" style="display:none;margin-top:12px">
+          <div class="progress-track">
+            <div class="progress-fill" id="uploadProgressFill"></div>
+          </div>
+          <div class="progress-label" id="uploadProgressLabel">Uploadingâ€¦</div>
+        </div>
+      </div>
+
+      <!-- YouTube panel -->
+      <div id="panelYoutube" style="padding:14px 18px 18px;display:none">
+
+        <!-- Legal notice -->
+        <div style="background:rgba(255,165,0,.08);border:1px solid rgba(255,165,0,.3);
+                    border-radius:8px;padding:9px 12px;margin-bottom:12px;font-size:.75rem;
+                    color:#fbbf24">
+          <i class="fas fa-exclamation-triangle"></i>
+          <strong>Legal:</strong> Only download videos you own or have permission to use.
+          Respect copyright and YouTube's Terms of Service.
+        </div>
+
+        <label style="font-size:.78rem;color:var(--text-muted);display:block;margin-bottom:6px">
+          YouTube Video URL
+        </label>
+        <div style="display:flex;gap:8px">
+          <input id="youtubeUrl" type="text" class="form-control-dark"
+                 placeholder="https://www.youtube.com/watch?v=..."
+                 style="flex:1;font-size:.85rem"
+                 onkeydown="if(event.key==='Enter') fetchYoutubeInfo()">
+          <button onclick="fetchYoutubeInfo()" id="btnYtInfo"
+                  style="padding:8px 14px;background:#0d1120;border:1px solid var(--border);
+                         color:var(--gold);border-radius:8px;cursor:pointer;font-size:.82rem;
+                         white-space:nowrap">
+            <i class="fas fa-search"></i> Get Info
+          </button>
+        </div>
+
+        <!-- YouTube video info preview -->
+        <div id="ytInfoCard" style="display:none;margin-top:12px;background:#090d16;
+             border:1px solid var(--border);border-radius:10px;padding:12px">
+          <div style="display:flex;gap:10px;align-items:flex-start">
+            <img id="ytThumb" src="" alt="thumbnail"
+                 style="width:80px;height:50px;object-fit:cover;border-radius:6px;flex-shrink:0">
+            <div style="flex:1;min-width:0">
+              <div id="ytTitle" style="font-size:.85rem;font-weight:600;color:var(--text);
+                                        overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></div>
+              <div style="display:flex;gap:12px;margin-top:4px;flex-wrap:wrap">
+                <span style="font-size:.75rem;color:var(--text-muted)">
+                  <i class="fas fa-clock" style="color:var(--gold)"></i>
+                  <span id="ytDuration"></span>
+                </span>
+                <span style="font-size:.75rem;color:var(--text-muted)">
+                  <i class="fas fa-user" style="color:var(--gold)"></i>
+                  <span id="ytUploader"></span>
+                </span>
+              </div>
+            </div>
+          </div>
+          <button onclick="downloadYoutube()" id="btnYtDownload"
+                  style="width:100%;margin-top:12px;padding:10px;
+                         background:linear-gradient(135deg,#c00,#900);
+                         border:none;border-radius:8px;color:#fff;
+                         font-weight:600;font-size:.88rem;cursor:pointer;
+                         display:flex;align-items:center;justify-content:center;gap:8px">
+            <i class="fab fa-youtube"></i> Download &amp; Use This Video
+          </button>
+        </div>
+
+        <!-- Download progress -->
+        <div id="ytDownloadProgress" style="display:none;margin-top:12px">
+          <div class="progress-track">
+            <div class="progress-fill" id="ytProgressFill"></div>
+          </div>
+          <div class="progress-label" id="ytProgressLabel">
+            <span class="spin"></span> Downloading from YouTubeâ€¦
+          </div>
+        </div>
+
+        <div id="ytError" style="display:none;margin-top:10px;background:rgba(193,18,31,.1);
+             border:1px solid var(--red);color:#ff6b6b;border-radius:8px;
+             padding:9px 12px;font-size:.82rem"></div>
+      </div>
+
+      <!-- Video info (shown after upload OR YouTube download) -->
+      <div class="video-info-card" id="videoInfoCard" style="margin:0 18px 18px">
+        <div class="vi-row"><span>File</span><strong id="viFilename">â€”</strong></div>
+        <div class="vi-row"><span>Duration</span><strong id="viDuration">â€”</strong></div>
+        <div class="vi-row"><span>Size</span><strong id="viSize">â€”</strong></div>
+      </div>
+    </div>
+
+    <!-- Clip settings -->
+    <div class="opt-card">
+      <div class="opt-card-title"><i class="fas fa-sliders-h"></i> Step 2 â€” Clip Settings</div>
+
+      <div style="margin-bottom:14px">
+        <div style="font-size:.78rem;color:var(--text-muted);margin-bottom:8px">Number of Shorts</div>
+        <div class="pill-group" id="numClipsPills">
+          <div class="pill active" data-val="5" onclick="selectPill(this,'numClipsPills')">5 Shorts</div>
+          <div class="pill" data-val="10" onclick="selectPill(this,'numClipsPills')">10 Shorts</div>
+          <div class="pill" data-val="15" onclick="selectPill(this,'numClipsPills')">15 Shorts</div>
+        </div>
+      </div>
+
+      <div>
+        <div style="font-size:.78rem;color:var(--text-muted);margin-bottom:8px">Clip Duration</div>
+        <div class="pill-group" id="clipDurationPills">
+          <div class="pill" data-val="15" onclick="selectPill(this,'clipDurationPills')">15 sec</div>
+          <div class="pill active" data-val="30" onclick="selectPill(this,'clipDurationPills')">30 sec</div>
+          <div class="pill" data-val="45" onclick="selectPill(this,'clipDurationPills')">45 sec</div>
+          <div class="pill" data-val="60" onclick="selectPill(this,'clipDurationPills')">60 sec</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Features -->
+    <div class="opt-card">
+      <div class="opt-card-title"><i class="fas fa-magic"></i> Step 3 â€” Features</div>
+
+      <div class="toggle-row">
+        <span class="toggle-label"><i class="fas fa-microphone-alt"></i>Hindi AI Voiceover</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="toggleVoiceover" checked onchange="toggleVoiceOptions()">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+
+      <!-- Voice selector (shown when voiceover enabled) -->
+      <div id="voiceOptionsBlock" style="padding:10px 0 2px;border-bottom:1px solid #1a2035">
+        <div style="font-size:.75rem;color:var(--text-muted);margin-bottom:8px">Hindi Voice</div>
+        <select id="voiceSelect" class="form-select-dark" style="font-size:.82rem">
+          <option value="hi-IN-SwaraNeural">Swara â€” Female, Natural (Edge-TTS)</option>
+          <option value="hi-IN-MadhurNeural">Madhur â€” Male, Natural (Edge-TTS)</option>
+          <option value="gtts-hi">Google TTS â€” Hindi (gTTS fallback)</option>
+        </select>
+      </div>
+
+      <div class="toggle-row">
+        <span class="toggle-label"><i class="fas fa-music"></i>Background Music</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="toggleMusic" onchange="toggleMusicOptions()">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+
+      <!-- Music selector -->
+      <div id="musicOptionsBlock" style="display:none;padding:10px 0 2px;border-bottom:1px solid #1a2035">
+        <div style="font-size:.75rem;color:var(--text-muted);margin-bottom:8px">Background Track</div>
+        <select id="musicSelect" class="form-select-dark" style="font-size:.82rem">
+          <option value="">â€” None â€”</option>
+        </select>
+        <div style="font-size:.7rem;color:#4a5568;margin-top:4px">
+          Add music via the <a href="/hindi-voiceover" style="color:var(--gold)">Hindi Voiceover</a> music library.
+        </div>
+      </div>
+
+      <div class="toggle-row">
+        <span class="toggle-label"><i class="fas fa-closed-captioning"></i>Hindi Subtitles</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="toggleSubtitles" checked>
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+
+      <div class="toggle-row">
+        <span class="toggle-label"><i class="fas fa-trademark"></i>KAALDARSHAN Watermark</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="toggleWatermark" checked>
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Volume controls -->
+    <div class="opt-card" id="volumeCard">
+      <div class="opt-card-title"><i class="fas fa-volume-up"></i> Audio Mix</div>
+      <div class="vol-row">
+        <span class="vol-name"><i class="fas fa-film"></i> Original Audio</span>
+        <input type="range" id="origVol" min="0" max="1" step=".01" value=".2"
+               oninput="document.getElementById('origVolVal').textContent=Math.round(this.value*100)+'%'">
+        <span class="vol-val" id="origVolVal">20%</span>
+      </div>
+      <div class="vol-row" id="voVolRow">
+        <span class="vol-name"><i class="fas fa-microphone-alt"></i> Voiceover</span>
+        <input type="range" id="voVol" min="0" max="1.5" step=".01" value="1"
+               oninput="document.getElementById('voVolVal').textContent=Math.round(this.value*100)+'%'">
+        <span class="vol-val" id="voVolVal">100%</span>
+      </div>
+      <div class="vol-row" id="musicVolRow" style="display:none">
+        <span class="vol-name"><i class="fas fa-music"></i> Music</span>
+        <input type="range" id="musicVol" min="0" max=".5" step=".01" value=".12"
+               oninput="document.getElementById('musicVolVal').textContent=Math.round(this.value*100)+'%'">
+        <span class="vol-val" id="musicVolVal">12%</span>
+      </div>
+    </div>
+
+    <!-- Generate button -->
+    <button class="btn-generate" id="btnGenerate" disabled onclick="startGeneration()">
+      <i class="fas fa-scissors"></i> Generate Shorts
+    </button>
+
+    <!-- Progress -->
+    <div class="progress-section" id="progressSection">
+      <!-- Overall bar -->
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+        <span style="font-size:.85rem;font-weight:600;color:var(--text)">Processingâ€¦</span>
+        <span style="font-size:.8rem;color:var(--gold)" id="progressPct">0%</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="mainProgressFill"></div>
+      </div>
+      <div class="progress-label" id="progressLabel">Startingâ€¦</div>
+
+      <!-- Per-clip counters -->
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;font-size:.75rem">
+        <span style="color:#22c55e"><i class="fas fa-check-circle"></i> <span id="cntComplete">0</span> done</span>
+        <span style="color:#fbbf24"><i class="fas fa-cog fa-spin"></i> <span id="cntProcessing">0</span> processing</span>
+        <span style="color:#ef4444"><i class="fas fa-times-circle"></i> <span id="cntFailed">0</span> failed</span>
+        <span style="color:var(--text-muted)"><i class="fas fa-clock"></i> <span id="cntPending">0</span> pending</span>
+      </div>
+
+      <!-- Cancel button -->
+      <button id="btnCancel" onclick="cancelJob()"
+        style="margin-top:10px;padding:7px 16px;background:rgba(193,18,31,.15);
+               border:1px solid var(--red);color:#ff6b6b;border-radius:7px;
+               font-size:.8rem;cursor:pointer;width:100%">
+        <i class="fas fa-stop-circle"></i> Cancel Processing
+      </button>
+    </div>
+
+    <!-- Complete Clipping button â€” shown when all clips done -->
+    <div id="completeSection" style="display:none;margin-top:12px">
+      <div style="background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.3);
+                  border-radius:10px;padding:14px;text-align:center;margin-bottom:10px">
+        <div style="font-size:.9rem;font-weight:600;color:#22c55e;margin-bottom:4px">
+          <i class="fas fa-check-double"></i> All clips are ready!
+        </div>
+        <div style="font-size:.78rem;color:var(--text-muted)">
+          Preview and download below, or save all to your media library.
+        </div>
+      </div>
+      <button onclick="completeClipping()" id="btnComplete"
+        style="width:100%;padding:13px;background:linear-gradient(135deg,#22c55e,#16a34a);
+               border:none;border-radius:10px;color:#fff;font-size:.95rem;
+               font-weight:700;cursor:pointer;display:flex;align-items:center;
+               justify-content:center;gap:8px">
+        <i class="fas fa-save"></i> COMPLETE CLIPPING â€” Save to Library
+      </button>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-sm-gold" id="btnDownloadAll" onclick="downloadAll()"
+                style="flex:1;justify-content:center">
+          <i class="fas fa-download"></i> Download All ZIP
+        </button>
+      </div>
+    </div>
+
+  </div><!-- end left panel -->
+
+  <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• RIGHT PANEL â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+  <div>
+
+    <!-- Right-panel mode tabs -->
+    <div style="display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap">
+      <button class="rp-tab active" data-rp="clips"       onclick="switchRightPanel('clips')">
+        <i class="fas fa-scissors"></i> Generated Shorts
+      </button>
+      <button class="rp-tab"        data-rp="splitscreen" onclick="switchRightPanel('splitscreen')">
+        <i class="fas fa-columns"></i> Split-Screen
+      </button>
+      <button class="rp-tab"        data-rp="ratio"       onclick="switchRightPanel('ratio')">
+        <i class="fas fa-expand-alt"></i> Ratio Editor
+      </button>
+    </div>
+
+    <!-- â”€â”€ CLIPS PANEL â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
+    <div id="rp-clips">
+      <div id="emptyState" style="display:flex;flex-direction:column;align-items:center;
+           justify-content:center;min-height:360px;color:var(--text-muted);text-align:center">
+        <i class="fas fa-film" style="font-size:3rem;color:#1a2035;margin-bottom:16px"></i>
+        <div style="font-size:1rem;font-weight:600;color:#2d3a52">Your generated Shorts will appear here</div>
+        <div style="font-size:.82rem;margin-top:8px">Upload a video and click Generate Shorts to begin.</div>
+      </div>
+      <div id="clipsSection" style="display:none">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+          <span style="font-size:.95rem;font-weight:700" id="clipsSectionTitle">Generated Shorts</span>
+          <span id="clipsCountBadge" style="background:rgba(212,175,55,.15);color:var(--gold);
+                padding:2px 10px;border-radius:12px;font-size:.75rem;font-weight:600"></span>
+        </div>
+        <div class="clips-gallery" id="clipsGallery"></div>
+      </div>
+    </div>
+
+    <!-- â”€â”€ SPLIT-SCREEN PANEL â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
+    <div id="rp-splitscreen" style="display:none">
+      <div class="opt-card">
+        <div class="opt-card-title"><i class="fas fa-columns"></i> Split-Screen Short</div>
+        <p style="font-size:.8rem;color:var(--text-muted);margin-bottom:14px">
+          Combine two clips side-by-side into one vertical Short.
+          Select clips from your generated Shorts below.
+        </p>
+
+        <!-- Top video picker -->
+        <div style="margin-bottom:12px">
+          <label class="label-dark"><i class="fas fa-caret-square-up" style="color:var(--gold)"></i> Top Video</label>
+          <div id="ssTopPick" onclick="openSSPicker('top')"
+               style="border:2px dashed var(--border);border-radius:8px;padding:12px;
+                      cursor:pointer;transition:all .2s;min-height:60px;
+                      display:flex;align-items:center;gap:10px;font-size:.82rem;color:var(--text-muted)">
+            <i class="fas fa-plus-circle" style="color:var(--gold)"></i> Click to pick top video
+          </div>
+          <div style="display:flex;gap:8px;margin-top:6px">
+            <div style="flex:1">
+              <label class="label-dark" style="font-size:.7rem">Start (sec)</label>
+              <input id="ssTopStart" type="number" class="form-control-dark" value="0" min="0" step="0.5" style="font-size:.82rem">
+            </div>
+            <div style="flex:1">
+              <label class="label-dark" style="font-size:.7rem"><input type="checkbox" id="ssTopMute" style="accent-color:var(--gold)"> Mute</label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom video picker -->
+        <div style="margin-bottom:12px">
+          <label class="label-dark"><i class="fas fa-caret-square-down" style="color:var(--gold)"></i> Bottom Video</label>
+          <div id="ssBotPick" onclick="openSSPicker('bottom')"
+               style="border:2px dashed var(--border);border-radius:8px;padding:12px;
+                      cursor:pointer;transition:all .2s;min-height:60px;
+                      display:flex;align-items:center;gap:10px;font-size:.82rem;color:var(--text-muted)">
+            <i class="fas fa-plus-circle" style="color:var(--gold)"></i> Click to pick bottom video
+          </div>
+          <div style="display:flex;gap:8px;margin-top:6px">
+            <div style="flex:1">
+              <label class="label-dark" style="font-size:.7rem">Start (sec)</label>
+              <input id="ssBotStart" type="number" class="form-control-dark" value="0" min="0" step="0.5" style="font-size:.82rem">
+            </div>
+            <div style="flex:1">
+              <label class="label-dark" style="font-size:.7rem"><input type="checkbox" id="ssBotMute" style="accent-color:var(--gold)"> Mute</label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Layout + settings -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">
+          <div>
+            <label class="label-dark">Layout</label>
+            <select id="ssLayout" class="form-select-dark" style="font-size:.82rem">
+              <option value="50_50">50/50 Split</option>
+              <option value="60_40">60/40 Split</option>
+              <option value="70_30">70/30 Split</option>
+              <option value="30_70">30/70 Split</option>
+              <option value="pip">Picture-in-Picture</option>
+            </select>
+          </div>
+          <div>
+            <label class="label-dark">Duration (sec)</label>
+            <input id="ssDuration" type="number" class="form-control-dark" value="30" min="5" max="180" style="font-size:.82rem">
+          </div>
+          <div>
+            <label class="label-dark">Audio</label>
+            <select id="ssAudio" class="form-select-dark" style="font-size:.82rem">
+              <option value="both">Both mixed</option>
+              <option value="top">Top only</option>
+              <option value="bottom">Bottom only</option>
+            </select>
+          </div>
+          <div style="display:flex;align-items:flex-end">
+            <label style="font-size:.8rem;color:var(--text-muted);cursor:pointer;display:flex;align-items:center;gap:6px">
+              <input type="checkbox" id="ssWatermark" checked style="accent-color:var(--gold)"> Watermark
+            </label>
+          </div>
+        </div>
+
+        <!-- Live preview box -->
+        <div style="display:flex;justify-content:center;margin-bottom:12px">
+          <div id="ssPreviewBox"
+               style="width:120px;height:213px;background:#0a0d18;border:2px solid var(--border);
+                      border-radius:8px;overflow:hidden;position:relative;z-index:1">
+            <div id="ssPreviewTop"
+                 style="position:absolute;top:0;left:0;right:0;height:50%;background:#1a2035;
+                        display:flex;align-items:center;justify-content:center;
+                        font-size:.55rem;color:rgba(255,255,255,.3);pointer-events:none">TOP</div>
+            <div style="position:absolute;left:0;right:0;top:50%;height:2px;background:var(--gold);z-index:5;pointer-events:none" id="ssDivider"></div>
+            <div id="ssPreviewBot"
+                 style="position:absolute;bottom:0;left:0;right:0;height:50%;background:#0d1120;
+                        display:flex;align-items:center;justify-content:center;
+                        font-size:.55rem;color:rgba(255,255,255,.3);pointer-events:none">BOTTOM</div>
+          </div>
+        </div>
+
+        <button onclick="renderSplitScreen()" id="btnSSRender"
+          style="width:100%;padding:12px;background:linear-gradient(135deg,var(--gold),#b8960c);
+                 border:none;border-radius:9px;color:#000;font-weight:700;font-size:.9rem;
+                 cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px">
+          <i class="fas fa-rocket"></i> Render Split-Screen Short
+        </button>
+
+        <!-- SS progress -->
+        <div id="ssProgressWrap" style="display:none;margin-top:10px">
+          <div style="background:#1a2035;border-radius:6px;height:7px;overflow:hidden;margin-bottom:5px">
+            <div id="ssProgFill" style="height:100%;width:0%;background:linear-gradient(90deg,var(--gold),#ff9900);border-radius:6px;transition:width .4s"></div>
+          </div>
+          <div id="ssProgLabel" style="font-size:.78rem;color:var(--text-muted)">Startingâ€¦</div>
+        </div>
+
+        <!-- SS output -->
+        <div id="ssOutputWrap" style="display:none;margin-top:12px">
+          <div style="background:#000;border-radius:8px;overflow:hidden">
+            <video id="ssOutputVideo" controls style="width:100%;max-height:300px"></video>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <a id="ssDownloadBtn" href="#" class="btn-sm-gold" download style="text-decoration:none;flex:1;justify-content:center">
+              <i class="fas fa-download"></i> Download Split-Screen
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- â”€â”€ RATIO EDITOR PANEL â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
+    <div id="rp-ratio" style="display:none">
+      <div class="opt-card">
+        <div class="opt-card-title"><i class="fas fa-expand-alt"></i> Ratio Editor</div>
+        <p style="font-size:.8rem;color:var(--text-muted);margin-bottom:14px">
+          Convert any saved clip to a different aspect ratio. Original is preserved.
+        </p>
+
+        <!-- Source clip picker -->
+        <div style="margin-bottom:12px">
+          <label class="label-dark">Source Clip</label>
+          <div id="ratioPick" onclick="openRatioPicker()"
+               style="border:2px dashed var(--border);border-radius:8px;padding:12px;
+                      cursor:pointer;transition:all .2s;min-height:56px;
+                      display:flex;align-items:center;gap:10px;font-size:.82rem;color:var(--text-muted)">
+            <i class="fas fa-film" style="color:var(--gold)"></i> Click to pick a clip
+          </div>
+        </div>
+
+        <!-- Ratio grid -->
+        <label class="label-dark">Output Ratio</label>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px" id="ratioGrid">
+          <div class="ratio-pill active" data-ratio="9:16" onclick="pickRatio(this)">
+            <span style="font-weight:700;font-size:.82rem">9:16</span>
+            <span style="font-size:.62rem;opacity:.7">1080Ã—1920</span>
+          </div>
+          <div class="ratio-pill" data-ratio="16:9" onclick="pickRatio(this)">
+            <span style="font-weight:700;font-size:.82rem">16:9</span>
+            <span style="font-size:.62rem;opacity:.7">1920Ã—1080</span>
+          </div>
+          <div class="ratio-pill" data-ratio="1:1" onclick="pickRatio(this)">
+            <span style="font-weight:700;font-size:.82rem">1:1</span>
+            <span style="font-size:.62rem;opacity:.7">1080Ã—1080</span>
+          </div>
+          <div class="ratio-pill" data-ratio="4:5" onclick="pickRatio(this)">
+            <span style="font-weight:700;font-size:.82rem">4:5</span>
+            <span style="font-size:.62rem;opacity:.7">1080Ã—1350</span>
+          </div>
+          <div class="ratio-pill" data-ratio="4:3" onclick="pickRatio(this)">
+            <span style="font-weight:700;font-size:.82rem">4:3</span>
+            <span style="font-size:.62rem;opacity:.7">1440Ã—1080</span>
+          </div>
+          <div class="ratio-pill" data-ratio="21:9" onclick="pickRatio(this)">
+            <span style="font-weight:700;font-size:.82rem">21:9</span>
+            <span style="font-size:.62rem;opacity:.7">Cinematic</span>
+          </div>
+          <div class="ratio-pill" data-ratio="original" onclick="pickRatio(this)">
+            <span style="font-weight:700;font-size:.82rem">Orig</span>
+            <span style="font-size:.62rem;opacity:.7">Keep</span>
+          </div>
+          <div class="ratio-pill" data-ratio="custom" onclick="pickRatio(this)">
+            <span style="font-weight:700;font-size:.82rem">Custom</span>
+            <span style="font-size:.62rem;opacity:.7">WÃ—H</span>
+          </div>
+        </div>
+
+        <!-- Custom dimensions -->
+        <div id="customDimRow" style="display:none;gap:8px;margin-bottom:12px">
+          <input id="customW" type="number" class="form-control-dark" placeholder="Width" value="1080" style="flex:1;font-size:.82rem">
+          <input id="customH" type="number" class="form-control-dark" placeholder="Height" value="1920" style="flex:1;font-size:.82rem">
+        </div>
+
+        <!-- Fit mode -->
+        <label class="label-dark">Fit Mode</label>
+        <div style="display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap">
+          <button class="fit-pill active" data-fit="crop"  onclick="pickFit(this)"><i class="fas fa-crop-alt"></i> Crop to Fill</button>
+          <button class="fit-pill"        data-fit="blur"  onclick="pickFit(this)"><i class="fas fa-circle"></i> Blur BG</button>
+          <button class="fit-pill"        data-fit="black" onclick="pickFit(this)"><i class="fas fa-square"></i> Black BG</button>
+        </div>
+
+        <!-- Resolution display -->
+        <div id="ratioResDisplay" style="font-size:.78rem;color:var(--gold);margin-bottom:12px">
+          Output: 1080 Ã— 1920 px
+        </div>
+
+        <button onclick="renderRatio()" id="btnRatioRender"
+          style="width:100%;padding:12px;background:linear-gradient(135deg,var(--gold),#b8960c);
+                 border:none;border-radius:9px;color:#000;font-weight:700;font-size:.9rem;
+                 cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px">
+          <i class="fas fa-magic"></i> Convert Ratio
+        </button>
+
+        <!-- Ratio progress -->
+        <div id="ratioProgressWrap" style="display:none;margin-top:10px">
+          <div style="background:#1a2035;border-radius:6px;height:7px;overflow:hidden;margin-bottom:5px">
+            <div id="ratioProgFill" style="height:100%;width:0%;background:linear-gradient(90deg,var(--gold),#ff9900);border-radius:6px;transition:width .4s"></div>
+          </div>
+          <div id="ratioProgLabel" style="font-size:.78rem;color:var(--text-muted)">Startingâ€¦</div>
+        </div>
+
+        <!-- Ratio output -->
+        <div id="ratioOutputWrap" style="display:none;margin-top:12px">
+          <div style="background:#000;border-radius:8px;overflow:hidden">
+            <video id="ratioOutputVideo" controls style="width:100%;max-height:300px"></video>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <a id="ratioDownloadBtn" href="#" class="btn-sm-gold" download style="text-decoration:none;flex:1;justify-content:center">
+              <i class="fas fa-download"></i> Download Converted
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end right panel -->
+
+</div><!-- end ac-grid -->
+
+<!-- Recent Jobs â€” inline expandable -->
+<div style="margin-top:28px" id="recentJobsSection">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+    <div style="font-size:.85rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.6px">
+      Recent Jobs
+    </div>
+    <button onclick="loadRecentJobs()"
+      style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:.82rem">
+      <i class="fas fa-sync-alt"></i> Refresh
+    </button>
+  </div>
+  <div id="recentJobs" style="color:var(--text-muted);font-size:.8rem">Loadingâ€¦</div>
+</div>
+
+<!-- Clip picker modal (for Split-Screen and Ratio) -->
+<div id="clipPickerModal"
+     style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);
+            z-index:9999;align-items:center;justify-content:center">
+  <div style="background:#0d1120;border:1px solid var(--border);border-radius:14px;
+              padding:20px;width:620px;max-width:95vw;max-height:80vh;
+              display:flex;flex-direction:column">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <span style="font-size:.95rem;font-weight:700" id="pickerModalTitle">Select Clip</span>
+      <button onclick="closePickerModal()"
+        style="background:none;border:none;color:var(--text-muted);font-size:1rem;cursor:pointer">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <input id="pickerSearch" type="text" class="form-control-dark"
+           placeholder="Search clipsâ€¦" style="margin-bottom:10px"
+           oninput="filterPickerList()">
+    <div id="pickerList" style="flex:1;overflow-y:auto"></div>
+  </div>
+</div>
+
+<!-- Video preview modal -->
+<div class="video-modal-bg" id="videoModal">
+  <div class="video-modal-inner">
+    <button class="modal-close" onclick="closePreview()"><i class="fas fa-times"></i></button>
+    <div style="clear:both;margin-bottom:10px;font-size:.85rem;font-weight:600"
+         id="modalTitle">Preview</div>
+    <video id="modalVideo" controls style="width:100%;border-radius:8px;background:#000;
+           max-height:70vh;"></video>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div id="acToasts"></div>
+
+
+    </div>
+
+  </div>
+  <!-- â”€â”€ End Main Content â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
+
+  <!-- Toast container (populated by main.js) -->
+  <div id="toast-container"></div>
+
+  <!-- Bootstrap Bundle JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <!-- Main JS -->
+  <script src="/static/js/main.js"></script>
+
+  
+
+  <!-- Legacy alias for pages that use extra_scripts block -->
+  
+<script>
+// â”€â”€ State â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+let uploadedFilePath = null;
+let currentJobId    = null;
+let pollTimer       = null;
+let isRunning       = false;
+
+// â”€â”€ Toast â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+function toast(msg, type='info') {
+  const c = document.getElementById('acToasts');
+  const d = document.createElement('div');
+  d.className = `ac-toast ac-toast-${type}`;
+  d.textContent = msg;
+  c.appendChild(d);
+  setTimeout(() => d.remove(), 4500);
+}
+
+// â”€â”€ Pill selector â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+function selectPill(el, groupId) {
+  document.querySelectorAll(`#${groupId} .pill`).forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+}
+function getPill(groupId) {
+  const a = document.querySelector(`#${groupId} .pill.active`);
+  return a ? a.dataset.val : null;
+}
+
+// â”€â”€ Toggle helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+function toggleVoiceOptions() {
+  const on = document.getElementById('toggleVoiceover').checked;
+  document.getElementById('voiceOptionsBlock').style.display = on ? 'block' : 'none';
+  document.getElementById('voVolRow').style.display = on ? 'flex' : 'none';
+}
+function toggleMusicOptions() {
+  const on = document.getElementById('toggleMusic').checked;
+  document.getElementById('musicOptionsBlock').style.display = on ? 'block' : 'none';
+  document.getElementById('musicVolRow').style.display = on ? 'flex' : 'none';
+}
+
+// â”€â”€ Tab switching â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+function switchTab(tab) {
+  const isUpload = tab === 'upload';
+  document.getElementById('panelUpload').style.display  = isUpload ? 'block' : 'none';
+  document.getElementById('panelYoutube').style.display = isUpload ? 'none'  : 'block';
+  // Tab button styles
+  const tabU = document.getElementById('tabUpload');
+  const tabY = document.getElementById('tabYoutube');
+  tabU.style.borderBottomColor = isUpload ? 'var(--gold)' : 'transparent';
+  tabU.style.color = isUpload ? 'var(--gold)' : 'var(--text-muted)';
+  tabY.style.borderBottomColor = isUpload ? 'transparent' : '#ff0000';
+  tabY.style.color = isUpload ? 'var(--text-muted)' : '#ff6666';
+}
+
+// â”€â”€ YouTube Info fetch â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+async function fetchYoutubeInfo() {
+  const url = document.getElementById('youtubeUrl').value.trim();
+  if (!url) { showYtError('Please paste a YouTube URL.'); return; }
+
+  hideYtError();
+  document.getElementById('ytInfoCard').style.display = 'none';
+  document.getElementById('btnYtInfo').disabled = true;
+  document.getElementById('btnYtInfo').innerHTML = '<span class="spin"></span>';
+
+  try {
+    const r = await fetch('/api/autoclipper/youtube/info', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({url}),
+    });
+    const j = await r.json();
+    if (!j.success) { showYtError(j.error); return; }
+
+    const d = j.data;
+    document.getElementById('ytThumb').src       = d.thumbnail || '';
+    document.getElementById('ytTitle').textContent    = d.title || 'Unknown';
+    document.getElementById('ytDuration').textContent = d.duration_formatted || '';
+    document.getElementById('ytUploader').textContent = d.uploader || '';
+    document.getElementById('ytInfoCard').style.display = 'block';
+    toast('Video info loaded. Click Download to proceed.', 'success');
+  } catch(e) {
+    showYtError('Network error: ' + e.message);
+  } finally {
+    document.getElementById('btnYtInfo').disabled = false;
+    document.getElementById('btnYtInfo').innerHTML = '<i class="fas fa-search"></i> Get Info';
+  }
+}
+
+// â”€â”€ YouTube Download (async with polling) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+async function downloadYoutube() {
+  const url = document.getElementById('youtubeUrl').value.trim();
+  if (!url) return;
+
+  hideYtError();
+  document.getElementById('btnYtDownload').disabled = true;
+  document.getElementById('btnYtDownload').innerHTML = '<span class="spin"></span> Startingâ€¦';
+  document.getElementById('ytDownloadProgress').style.display = 'block';
+  document.getElementById('ytProgressFill').style.width = '2%';
+  document.getElementById('ytProgressLabel').innerHTML =
+    '<span class="spin"></span> Starting downloadâ€¦';
+
+  let dlId = null;
+
+  try {
+    // Step 1: start background download
+    const r = await fetch('/api/autoclipper/youtube/download', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({url}),
+    });
+    const j = await r.json();
+    if (!j.success) {
+      document.getElementById('ytDownloadProgress').style.display = 'none';
+      showYtError(j.error || 'Failed to start download.');
+      return;
+    }
+    dlId = j.data.dl_id;
+    document.getElementById('btnYtDownload').innerHTML = '<span class="spin"></span> Downloadingâ€¦';
+
+    // Step 2: poll progress every 1.5 seconds
+    await new Promise((resolve, reject) => {
+      const timer = setInterval(async () => {
+        try {
+          const pr = await fetch(`/api/autoclipper/youtube/progress/${dlId}`);
+          const pj = await pr.json();
+          if (!pj.success) { clearInterval(timer); reject(new Error(pj.error)); return; }
+
+          const d = pj.data;
+          const pct = Math.max(2, Math.min(95, d.percent || 2));
+          document.getElementById('ytProgressFill').style.width = pct + '%';
+
+          let label = '';
+          if (d.status === 'downloading') {
+            label = `Downloadingâ€¦ ${pct.toFixed(0)}%`;
+            if (d.speed) label += ` Â· ${d.speed}`;
+            if (d.eta)   label += ` Â· ETA ${d.eta}`;
+          } else if (d.status === 'complete') {
+            label = 'Processing videoâ€¦';
+          }
+          document.getElementById('ytProgressLabel').textContent = label || 'Workingâ€¦';
+
+          if (d.status === 'complete') {
+            clearInterval(timer);
+            resolve(d.file);
+          } else if (d.status === 'failed') {
+            clearInterval(timer);
+            reject(new Error(d.error || 'Download failed.'));
+          }
+        } catch(e) {
+          clearInterval(timer);
+          reject(e);
+        }
+      }, 1500);
+    }).then(fileData => {
+      // Success
+      document.getElementById('ytProgressFill').style.width = '100%';
+      document.getElementById('ytProgressLabel').textContent = 'âœ… Download complete!';
+      setTimeout(() => {
+        document.getElementById('ytDownloadProgress').style.display = 'none';
+      }, 1500);
+
+      uploadedFilePath = fileData.file_path;
+      document.getElementById('viFilename').textContent = fileData.title || fileData.original_filename;
+      document.getElementById('viDuration').textContent = fileData.duration_formatted;
+      document.getElementById('viSize').textContent     = fileData.file_size_mb + ' MB';
+      document.getElementById('videoInfoCard').style.display = 'block';
+      document.getElementById('btnGenerate').disabled = false;
+      toast('âœ… YouTube video downloaded! Ready to generate Shorts.', 'success');
+
+    }).catch(err => {
+      document.getElementById('ytDownloadProgress').style.display = 'none';
+      showYtError(err.message || 'Download failed.');
+    });
+
+  } catch(e) {
+    document.getElementById('ytDownloadProgress').style.display = 'none';
+    showYtError('Error: ' + e.message);
+  } finally {
+    document.getElementById('btnYtDownload').disabled = false;
+    document.getElementById('btnYtDownload').innerHTML =
+      '<i class="fab fa-youtube"></i> Download &amp; Use This Video';
+  }
+}
+
+function showYtError(msg) {
+  const el = document.getElementById('ytError');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+function hideYtError() {
+  document.getElementById('ytError').style.display = 'none';
+}
+
+// â”€â”€ Upload via XHR (for progress) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+document.getElementById('videoFileInput').addEventListener('change', function() {
+  if (this.files.length) uploadFile(this.files[0]);
+});
+
+const uploadZone = document.getElementById('uploadZone');
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault(); uploadZone.classList.remove('drag-over');
+  if (e.dataTransfer.files.length) uploadFile(e.dataTransfer.files[0]);
+});
+
+function uploadFile(file) {
+  const allowed = ['.mp4','.mov','.mkv','.avi','.webm'];
+  const ext = file.name.substring(file.name.lastIndexOf('.')).toLowerCase();
+  if (!allowed.includes(ext)) {
+    toast(`Unsupported format: ${ext}. Use MP4, MOV, MKV, AVI, or WEBM.`, 'error');
+    return;
+  }
+  if (file.size > 2 * 1024 * 1024 * 1024) {
+    toast('File too large. Maximum 2 GB.', 'error');
+    return;
+  }
+
+  document.getElementById('uploadProgress').style.display = 'block';
+  document.getElementById('videoInfoCard').style.display = 'none';
+  uploadedFilePath = null;
+  document.getElementById('btnGenerate').disabled = true;
+
+  const fd = new FormData();
+  fd.append('video', file);
+
+  const xhr = new XMLHttpRequest();
+  xhr.open('POST', '/api/autoclipper/upload');
+
+  xhr.upload.onprogress = e => {
+    if (e.lengthComputable) {
+      const pct = Math.round(e.loaded / e.total * 100);
+      document.getElementById('uploadProgressFill').style.width = pct + '%';
+      document.getElementById('uploadProgressLabel').textContent =
+        `Uploadingâ€¦ ${pct}% (${(e.loaded/1024/1024).toFixed(1)} MB / ${(e.total/1024/1024).toFixed(1)} MB)`;
+    }
+  };
+
+  xhr.onload = () => {
+    document.getElementById('uploadProgress').style.display = 'none';
+    try {
+      const j = JSON.parse(xhr.responseText);
+      if (!j.success) {
+        toast(j.error || 'Upload failed.', 'error');
+        return;
+      }
+      uploadedFilePath = j.data.file_path;
+      document.getElementById('viFilename').textContent = j.data.original_filename;
+      document.getElementById('viDuration').textContent = j.data.duration_formatted;
+      document.getElementById('viSize').textContent = j.data.file_size_mb + ' MB';
+      document.getElementById('videoInfoCard').style.display = 'block';
+      document.getElementById('btnGenerate').disabled = false;
+      toast('Video uploaded. Ready to generate Shorts!', 'success');
+    } catch(e) {
+      toast('Upload response error: ' + e.message, 'error');
+    }
+  };
+
+  xhr.onerror = () => {
+    document.getElementById('uploadProgress').style.display = 'none';
+    toast('Upload failed. Check your connection and try again.', 'error');
+  };
+
+  xhr.send(fd);
+}
+
+// â”€â”€ Load music library â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+async function loadMusic() {
+  try {
+    const r = await fetch('/api/autoclipper/music');
+    const j = await r.json();
+    if (!j.success) return;
+    const sel = document.getElementById('musicSelect');
+    sel.innerHTML = '<option value="">â€” None â€”</option>';
+    j.data.forEach(m => {
+      const o = document.createElement('option');
+      o.value = m.id;
+      o.textContent = `${m.name} (${m.category})`;
+      sel.appendChild(o);
+    });
+  } catch(e) {}
+}
+
+// â”€â”€ Start generation â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+async function startGeneration() {
+  if (!uploadedFilePath) { toast('Please upload a video first.', 'error'); return; }
+  if (isRunning) { toast('A job is already running.', 'info'); return; }
+
+  const numClips     = parseInt(getPill('numClipsPills'));
+  const clipDuration = parseInt(getPill('clipDurationPills'));
+  const enableVo     = document.getElementById('toggleVoiceover').checked;
+  const enableMusic  = document.getElementById('toggleMusic').checked;
+  const enableSubs   = document.getElementById('toggleSubtitles').checked;
+  const enableWm     = document.getElementById('toggleWatermark').checked;
+  const voiceId      = document.getElementById('voiceSelect').value;
+  const musicId      = document.getElementById('musicSelect').value || null;
+  const origVol      = parseFloat(document.getElementById('origVol').value);
+  const voVol        = parseFloat(document.getElementById('voVol').value);
+  const musicVol     = parseFloat(document.getElementById('musicVol').value);
+
+  document.getElementById('btnGenerate').disabled = true;
+  document.getElementById('progressSection').style.display = 'block';
+  document.getElementById('emptyState').style.display = 'none';
+  document.getElementById('clipsSection').style.display = 'none';
+  isRunning = true;
+
+  try {
+    const r = await fetch('/api/autoclipper/start', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        source_path: uploadedFilePath,
+        original_filename: document.getElementById('viFilename').textContent,
+        num_clips: numClips,
+        clip_duration: clipDuration,
+        enable_voiceover: enableVo,
+        enable_music: enableMusic,
+        enable_subtitles: enableSubs,
+        enable_watermark: enableWm,
+        voice_id: voiceId,
+        music_id: musicId,
+        original_vol: origVol,
+        voiceover_vol: voVol,
+        music_vol: musicVol,
+      }),
+    });
+    const j = await r.json();
+    if (!j.success) {
+      toast(j.error || 'Failed to start job.', 'error');
+      resetUI();
+      return;
+    }
+    currentJobId = j.data.job_id;
+    toast(`Job started (ID: ${currentJobId}). Processingâ€¦`, 'info');
+    startPolling();
+  } catch(e) {
+    toast('Start error: ' + e.message, 'error');
+    resetUI();
+  }
+}
+
+// â”€â”€ Polling â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+function startPolling() {
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(pollJob, 2500);
+}
+
+async function pollJob() {
+  if (!currentJobId) return;
+  try {
+    const r = await fetch(`/api/autoclipper/job/${currentJobId}`);
+    const j = await r.json();
+    if (!j.success) return;
+
+    const job   = j.data.job;
+    const clips = j.data.clips || [];
+
+    // Update overall progress bar
+    document.getElementById('mainProgressFill').style.width = (job.progress || 0) + '%';
+    document.getElementById('progressPct').textContent = (job.progress || 0) + '%';
+    document.getElementById('progressLabel').textContent =
+      job.status_message || statusLabel(job.status);
+
+    // Update per-clip counters
+    const nDone  = clips.filter(c => c.status === 'complete').length;
+    const nProc  = clips.filter(c => c.status === 'processing').length;
+    const nFail  = clips.filter(c => c.status === 'failed').length;
+    const nWait  = clips.filter(c => c.status === 'pending').length;
+    document.getElementById('cntComplete').textContent  = nDone;
+    document.getElementById('cntProcessing').textContent = nProc;
+    document.getElementById('cntFailed').textContent    = nFail;
+    document.getElementById('cntPending').textContent   = nWait;
+
+    // Render clips incrementally
+    if (clips.length > 0) renderClips(clips, job);
+
+    // Terminal states
+    const done = ['complete', 'partial', 'failed', 'cancelled', 'finalized'];
+    if (done.includes(job.status)) {
+      clearInterval(pollTimer);
+      isRunning = false;
+      document.getElementById('btnGenerate').disabled = false;
+
+      if (job.status === 'complete' || job.status === 'partial' || job.status === 'finalized') {
+        document.getElementById('progressSection').style.display = 'none';
+        document.getElementById('completeSection').style.display = 'block';
+        const msg = job.status === 'complete'
+          ? `âœ… ${nDone} Short(s) generated successfully!`
+          : `âš ï¸ ${nDone} done, ${nFail} failed. Download the successful ones below.`;
+        toast(msg, nFail > 0 ? 'info' : 'success');
+      } else if (job.status === 'failed') {
+        document.getElementById('progressLabel').textContent = 'âŒ ' + (job.error_message || 'Processing failed.');
+        document.getElementById('mainProgressFill').style.background = '#ef4444';
+        toast('Job failed: ' + (job.error_message || 'Unknown error.'), 'error');
+      } else if (job.status === 'cancelled') {
+        document.getElementById('progressSection').style.display = 'none';
+        toast('Job cancelled.', 'info');
+      }
+      loadRecentJobs();
+    }
+  } catch(e) {
+    console.warn('Poll error:', e);
+  }
+}
+
+function statusLabel(s) {
+  const m = {
+    pending:'Queuedâ€¦', detecting:'Detecting highlightsâ€¦',
+    transcribing:'Transcribing audioâ€¦', scoring:'Scoring clipsâ€¦',
+    generating:'Generating Shortsâ€¦', complete:'All done!',
+    partial:'Partially complete.', failed:'Failed.',
+    cancelled:'Cancelled.', finalized:'Saved to library.',
+    cancelling:'Cancellingâ€¦'
+  };
+  return m[s] || s;
+}
+
+// â”€â”€ Cancel â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+async function cancelJob() {
+  if (!currentJobId) return;
+  document.getElementById('btnCancel').disabled = true;
+  try {
+    const r = await fetch(`/api/autoclipper/job/${currentJobId}/cancel`, {method:'POST'});
+    const j = await r.json();
+    if (j.success) toast('Cancellation requestedâ€¦', 'info');
+    else toast(j.error || 'Could not cancel.', 'error');
+  } catch(e) {
+    toast('Cancel error: ' + e.message, 'error');
+  } finally {
+    document.getElementById('btnCancel').disabled = false;
+  }
+}
+
+// â”€â”€ Complete Clipping â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+async function completeClipping() {
+  if (!currentJobId) { toast('No active job.', 'error'); return; }
+  document.getElementById('btnComplete').disabled = true;
+  document.getElementById('btnComplete').innerHTML = '<span class="spin"></span> Savingâ€¦';
+  try {
+    const r = await fetch(`/api/autoclipper/job/${currentJobId}/complete`, {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'
+    });
+    const j = await r.json();
+    if (j.success) {
+      toast('âœ… ' + j.data.message, 'success');
+      document.getElementById('btnComplete').innerHTML =
+        '<i class="fas fa-check"></i> Saved to Library!';
+    } else {
+      toast(j.error, 'error');
+      document.getElementById('btnComplete').disabled = false;
+      document.getElementById('btnComplete').innerHTML =
+        '<i class="fas fa-save"></i> COMPLETE CLIPPING â€” Save to Library';
+    }
+  } catch(e) {
+    toast('Error: ' + e.message, 'error');
+    document.getElementById('btnComplete').disabled = false;
+    document.getElementById('btnComplete').innerHTML =
+      '<i class="fas fa-save"></i> COMPLETE CLIPPING â€” Save to Library';
+  }
+}
+
+// â”€â”€ Retry failed clip â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+async function retryClip(clipId) {
+  toast('Retrying clipâ€¦', 'info');
+  try {
+    const r = await fetch(`/api/autoclipper/clip/${clipId}/retry`, {method:'POST'});
+    const j = await r.json();
+    if (j.success) {
+      toast('Retry started. Watching progressâ€¦', 'success');
+      if (!pollTimer) startPolling();
+    } else {
+      toast(j.error || 'Retry failed.', 'error');
+    }
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+// â”€â”€ Render clips â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+function renderClips(clips, job) {
+  document.getElementById('clipsSection').style.display = 'block';
+  document.getElementById('emptyState').style.display = 'none';
+  document.getElementById('clipsSectionTitle').textContent =
+    job.status === 'complete' ? 'Generated Shorts' : 'Generating Shortsâ€¦';
+  document.getElementById('clipsCountBadge').textContent =
+    `${clips.filter(c=>c.status==='complete').length} / ${clips.length}`;
+
+  const gallery = document.getElementById('clipsGallery');
+
+  clips.forEach(clip => {
+    const existing = document.getElementById(`clip-card-${clip.id}`);
+    const badge = `<span class="badge-status badge-${clip.status}">${clip.status}</span>`;
+    const timeStr = `${fmtTime(clip.start_time)} â†’ ${fmtTime(clip.end_time)}`;
+    const scoreStr = clip.score ? `Score: ${(clip.score*100).toFixed(0)}%` : '';
+
+    // Thumbnail
+    let thumbHtml = '';
+    if (clip.thumbnail_url) {
+      thumbHtml = `<div class="clip-thumb"><img src="${clip.thumbnail_url}" alt="Clip ${clip.clip_index+1}" loading="lazy"></div>`;
+    } else {
+      thumbHtml = `<div class="clip-thumb-placeholder"><i class="fas fa-film" style="font-size:1.5rem"></i><span>Clip ${clip.clip_index+1}</span></div>`;
+    }
+
+    // Actions
+    let actionsHtml = '';
+    if (clip.status === 'complete' && clip.final_url) {
+      actionsHtml = `
+        <button class="btn-sm-gold" onclick="previewClip('${clip.final_url}','Short ${clip.clip_index+1}')">
+          <i class="fas fa-play"></i> Preview
+        </button>
+        <a href="${clip.download_url}" class="btn-sm-outline" download>
+          <i class="fas fa-download"></i> MP4
+        </a>
+        <a href="/splitscreen" class="btn-sm-outline" title="Use in Split-Screen">
+          <i class="fas fa-columns"></i>
+        </a>`;
+    } else if (clip.status === 'processing') {
+      actionsHtml = `<span style="font-size:.75rem;color:var(--gold)"><span class="spin"></span> Processingâ€¦</span>`;
+    } else if (clip.status === 'pending') {
+      actionsHtml = `<span style="font-size:.75rem;color:var(--text-muted)">Waitingâ€¦</span>`;
+    } else if (clip.status === 'failed') {
+      actionsHtml = `
+        <span style="font-size:.75rem;color:#ef4444"><i class="fas fa-times-circle"></i> Failed</span>
+        <button class="btn-sm-outline" onclick="retryClip(${clip.id})"
+          style="border-color:#ef4444;color:#ef4444;font-size:.72rem;padding:4px 10px">
+          <i class="fas fa-redo"></i> Retry
+        </button>`;
+    }
+
+    const html = `
+      <div class="clip-card" id="clip-card-${clip.id}">
+        ${thumbHtml}
+        <div class="clip-body">
+          <div class="clip-num">SHORT ${clip.clip_index+1} &nbsp; ${badge}</div>
+          <div class="clip-time"><i class="fas fa-clock" style="color:var(--gold)"></i> ${timeStr} &nbsp; ${clip.duration}s</div>
+          ${scoreStr ? `<div class="clip-score"><i class="fas fa-star"></i> ${scoreStr}</div>` : ''}
+          <div class="clip-actions">${actionsHtml}</div>
+        </div>
+      </div>`;
+
+    if (existing) {
+      existing.outerHTML = html;
+    } else {
+      gallery.insertAdjacentHTML('beforeend', html);
+    }
+  });
+}
+
+// â”€â”€ Preview modal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+function previewClip(url, title) {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalVideo').src = url + '?t=' + Date.now();
+  document.getElementById('videoModal').classList.add('open');
+}
+function closePreview() {
+  document.getElementById('videoModal').classList.remove('open');
+  document.getElementById('modalVideo').pause();
+  document.getElementById('modalVideo').src = '';
+}
+document.getElementById('videoModal').addEventListener('click', function(e) {
+  if (e.target === this) closePreview();
+});
+
+// â”€â”€ Download all ZIP â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+function downloadAll() {
+  if (!currentJobId) return;
+  window.location.href = `/api/autoclipper/download/all/${currentJobId}`;
+}}
+
+// â”€â”€ Recent jobs table â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+async function loadRecentJobs() {
+  const el = document.getElementById('recentJobs');
+  if (!el) return;
+  el.innerHTML = '<span style="color:var(--text-muted);font-size:.8rem"><span class="spin"></span> Loadingâ€¦</span>';
+
+  try {
+    const r = await fetch('/api/autoclipper/jobs');
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const j = await r.json();
+
+    if (!j.success || !j.data || !j.data.length) {
+      el.innerHTML = '<div style="color:var(--text-muted);font-size:.8rem;padding:12px 0">No jobs yet. Upload a video and generate your first Shorts!</div>';
+      return;
+    }
+
+    // Build table using DOM (not innerHTML string) to avoid quote-breaking issues
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'overflow-x:auto';
+
+    const table = document.createElement('table');
+    table.style.cssText = 'width:100%;border-collapse:collapse;font-size:.8rem';
+
+    // Header
+    table.innerHTML = `<thead><tr style="color:var(--gold)">
+      <th style="padding:8px 10px;text-align:left;border-bottom:1px solid var(--border)">File</th>
+      <th style="padding:8px 10px;text-align:left;border-bottom:1px solid var(--border)">Clips</th>
+      <th style="padding:8px 10px;text-align:left;border-bottom:1px solid var(--border)">Status</th>
+      <th style="padding:8px 10px;text-align:left;border-bottom:1px solid var(--border)">Date</th>
+      <th style="padding:8px 10px;border-bottom:1px solid var(--border)"></th>
+    </tr></thead>`;
+
+    const tbody = document.createElement('tbody');
+
+    j.data.forEach(job => {
+      const running = ['pending','detecting','transcribing','scoring','generating'].includes(job.status);
+
+      // Main row
+      const tr = document.createElement('tr');
+      tr.id = `job-row-${job.id}`;
+      tr.style.borderBottom = '1px solid #1a2035';
+
+      // File name cell (safe â€” set via textContent)
+      const tdFile = document.createElement('td');
+      tdFile.style.cssText = 'padding:8px 10px;color:var(--text);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+      tdFile.title = job.original_filename;
+      tdFile.textContent = job.original_filename;
+
+      // Clips cell
+      const tdClips = document.createElement('td');
+      tdClips.style.cssText = 'padding:8px 10px;color:var(--text-muted);white-space:nowrap';
+      tdClips.textContent = `${job.num_clips}Ã—${job.clip_duration}s`;
+
+      // Status badge cell
+      const tdStatus = document.createElement('td');
+      tdStatus.style.cssText = 'padding:8px 10px';
+      const badge = document.createElement('span');
+      badge.className = `badge-status badge-${job.status}`;
+      badge.textContent = job.status;
+      tdStatus.appendChild(badge);
+
+      // Date cell
+      const tdDate = document.createElement('td');
+      tdDate.style.cssText = 'padding:8px 10px;color:var(--text-muted);white-space:nowrap;font-size:.75rem';
+      tdDate.textContent = job.created_at ? job.created_at.substring(0,16) : '';
+
+      // Action cell
+      const tdAction = document.createElement('td');
+      tdAction.style.cssText = 'padding:8px 10px;text-align:right';
+
+      if (running) {
+        tdAction.innerHTML = '<span style="color:var(--text-muted);font-size:.75rem"><span class="spin"></span></span>';
+      } else {
+        const openBtn = document.createElement('button');
+        openBtn.className = 'btn-sm-gold';
+        openBtn.style.cssText = 'font-size:.72rem;padding:4px 10px';
+        openBtn.innerHTML = '<i class="fas fa-folder-open"></i> Open';
+        openBtn.addEventListener('click', function() {
+          expandJob(job.id, openBtn);
+        });
+        tdAction.appendChild(openBtn);
+      }
+
+      tr.appendChild(tdFile);
+      tr.appendChild(tdClips);
+      tr.appendChild(tdStatus);
+      tr.appendChild(tdDate);
+      tr.appendChild(tdAction);
+      tbody.appendChild(tr);
+
+      // Expandable row (hidden by default)
+      const trExpand = document.createElement('tr');
+      trExpand.id = `job-expanded-${job.id}`;
+      trExpand.style.display = 'none';
+      const tdExpand = document.createElement('td');
+      tdExpand.colSpan = 5;
+      tdExpand.style.cssText = 'padding:0 8px 10px';
+      const content = document.createElement('div');
+      content.className = 'job-expanded';
+      content.id = `job-expanded-content-${job.id}`;
+      content.innerHTML = '<div style="color:var(--text-muted);font-size:.8rem"><span class="spin"></span> Loading clipsâ€¦</div>';
+      tdExpand.appendChild(content);
+      trExpand.appendChild(tdExpand);
+      tbody.appendChild(trExpand);
+    });
+
+    table.appendChild(tbody);
+    wrap.appendChild(table);
+    el.innerHTML = '';
+    el.appendChild(wrap);
+
+  } catch(e) {
+    console.error('loadRecentJobs error:', e);
+    el.innerHTML = `<div style="color:#ef4444;font-size:.82rem;padding:8px">
+      <i class="fas fa-exclamation-circle"></i> Could not load jobs: ${e.message}
+    </div>`;
+  }
+}
+
+// â”€â”€ Expand job inline â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+let expandedJobId = null;
+async function expandJob(jobId, btnEl) {
+  // Collapse if already open
+  if (expandedJobId === jobId) {
+    const row = document.getElementById(`job-expanded-${jobId}`);
+    if (row) row.style.display = 'none';
+    expandedJobId = null;
+    if (btnEl) btnEl.innerHTML = '<i class="fas fa-folder-open"></i> Open';
+    return;
+  }
+  // Collapse any previously open
+  if (expandedJobId) {
+    const prevRow = document.getElementById(`job-expanded-${expandedJobId}`);
+    if (prevRow) prevRow.style.display = 'none';
+    // Reset old open button text
+    const prevBtn = document.querySelector(`#job-row-${expandedJobId} .btn-sm-gold`);
+    if (prevBtn) prevBtn.innerHTML = '<i class="fas fa-folder-open"></i> Open';
+  }
+  expandedJobId = jobId;
+
+  const expandRow = document.getElementById(`job-expanded-${jobId}`);
+  if (expandRow) expandRow.style.display = '';
+  if (btnEl) btnEl.innerHTML = '<i class="fas fa-folder-open"></i> Close';
+
+  // Load job clips via API
+  try {
+    const r = await fetch(`/api/autoclipper/job/${jobId}`);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const j = await r.json();
+    if (!j.success) throw new Error(j.error || 'API error');
+
+    const job   = j.data.job;
+    const clips = j.data.clips || [];
+    const container = document.getElementById(`job-expanded-content-${jobId}`);
+    if (!container) return;
+
+    const nDone = clips.filter(c => c.status === 'complete').length;
+    const nFail = clips.filter(c => c.status === 'failed').length;
+
+    // Clear and rebuild using DOM
+    container.innerHTML = '';
+
+    // Job summary line
+    const summary = document.createElement('div');
+    summary.style.cssText = 'font-size:.82rem;font-weight:600;color:var(--text);margin-bottom:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap';
+    const nameSpan = document.createElement('span');
+    nameSpan.textContent = job.original_filename;
+    const statSpan = document.createElement('span');
+    statSpan.style.cssText = 'font-size:.72rem;color:var(--text-muted)';
+    statSpan.textContent = `${nDone} done Â· ${nFail} failed Â· ${clips.length} total`;
+    summary.appendChild(nameSpan);
+    summary.appendChild(statSpan);
+    container.appendChild(summary);
+
+    // Action buttons row
+    const actRow = document.createElement('div');
+    actRow.style.cssText = 'display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px';
+
+    const showBtn = document.createElement('button');
+    showBtn.style.cssText = 'background:rgba(212,175,55,.12);border:1px solid var(--gold);color:var(--gold);border-radius:6px;padding:5px 12px;font-size:.78rem;cursor:pointer';
+    showBtn.innerHTML = '<i class="fas fa-th-large"></i> Show All Clips in Gallery';
+    showBtn.addEventListener('click', () => loadJobToGallery(jobId));
+    actRow.appendChild(showBtn);
+
+    if (['complete','partial','finalized'].includes(job.status)) {
+      const zipLink = document.createElement('a');
+      zipLink.href = `/api/autoclipper/download/all/${jobId}`;
+      zipLink.style.cssText = 'background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:6px;padding:5px 12px;font-size:.78rem;text-decoration:none;display:inline-flex;align-items:center;gap:4px';
+      zipLink.innerHTML = '<i class="fas fa-download"></i> Download All ZIP';
+      actRow.appendChild(zipLink);
+    }
+    container.appendChild(actRow);
+
+    // If no clips yet
+    if (!clips.length) {
+      const noClips = document.createElement('div');
+      noClips.style.cssText = 'color:var(--text-muted);font-size:.8rem;padding:8px 0';
+      noClips.textContent = 'No clips generated yet.';
+      container.appendChild(noClips);
+      return;
+    }
+
+    // Clips mini-grid
+    const grid = document.createElement('div');
+    grid.className = 'job-clips-mini';
+
+    clips.forEach(clip => {
+      const card = document.createElement('div');
+      card.className = 'job-clip-mini';
+
+      // Title row
+      const titleRow = document.createElement('div');
+      titleRow.style.cssText = 'font-size:.75rem;font-weight:600;color:var(--text);margin-bottom:3px;display:flex;align-items:center;gap:5px';
+      const clipLabel = document.createElement('span');
+      clipLabel.textContent = `Short ${clip.clip_index + 1}`;
+      const statusBadge = document.createElement('span');
+      statusBadge.className = `badge-status badge-${clip.status}`;
+      statusBadge.style.fontSize = '.65rem';
+      statusBadge.textContent = clip.status;
+      titleRow.appendChild(clipLabel);
+      titleRow.appendChild(statusBadge);
+      card.appendChild(titleRow);
+
+      // Time info
+      const timeRow = document.createElement('div');
+      timeRow.style.cssText = 'font-size:.7rem;color:var(--text-muted);margin-bottom:5px';
+      timeRow.textContent = `${fmtTime(clip.start_time)}â†’${fmtTime(clip.end_time)} Â· ${clip.duration}s`;
+      card.appendChild(timeRow);
+
+      // Action buttons
+      const btnRow = document.createElement('div');
+      btnRow.style.cssText = 'display:flex;gap:4px;flex-wrap:wrap';
+
+      const isComplete = clip.status === 'complete' && clip.final_url;
+      const isFailed   = clip.status === 'failed';
+
+      if (isComplete) {
+        // Preview
+        const previewBtn = document.createElement('button');
+        previewBtn.style.cssText = 'background:rgba(212,175,55,.1);border:1px solid var(--gold);color:var(--gold);border-radius:4px;padding:3px 8px;font-size:.7rem;cursor:pointer';
+        previewBtn.innerHTML = '<i class="fas fa-play"></i>';
+        previewBtn.title = 'Preview';
+        previewBtn.addEventListener('click', () => previewClip(clip.final_url, `Short ${clip.clip_index+1}`));
+        btnRow.appendChild(previewBtn);
+
+        // Download
+        const dlLink = document.createElement('a');
+        dlLink.href = clip.download_url;
+        dlLink.download = '';
+        dlLink.style.cssText = 'background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:4px;padding:3px 8px;font-size:.7rem;text-decoration:none;display:inline-flex;align-items:center';
+        dlLink.innerHTML = '<i class="fas fa-download"></i>';
+        dlLink.title = 'Download MP4';
+        btnRow.appendChild(dlLink);
+
+        // Split-Screen
+        const ssBtn = document.createElement('button');
+        ssBtn.style.cssText = 'background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:4px;padding:3px 8px;font-size:.7rem;cursor:pointer';
+        ssBtn.innerHTML = '<i class="fas fa-columns"></i>';
+        ssBtn.title = 'Use in Split-Screen';
+        const fname = clip.final_url.split('/').pop();
+        ssBtn.addEventListener('click', () => useClipForSS(clip.final_url, fname));
+        btnRow.appendChild(ssBtn);
+
+        // Ratio
+        const ratioBtn = document.createElement('button');
+        ratioBtn.style.cssText = 'background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:4px;padding:3px 8px;font-size:.7rem;cursor:pointer';
+        ratioBtn.innerHTML = '<i class="fas fa-expand-alt"></i>';
+        ratioBtn.title = 'Ratio Editor';
+        ratioBtn.addEventListener('click', () => useClipForRatio(clip.final_url, fname));
+        btnRow.appendChild(ratioBtn);
+      }
+
+      if (isFailed) {
+        const retryBtn = document.createElement('button');
+        retryBtn.style.cssText = 'background:none;border:1px solid #ef4444;color:#ef4444;border-radius:4px;padding:3px 8px;font-size:.7rem;cursor:pointer';
+        retryBtn.innerHTML = '<i class="fas fa-redo"></i> Retry';
+        retryBtn.addEventListener('click', () => retryClip(clip.id));
+        btnRow.appendChild(retryBtn);
+      }
+
+      if (!isComplete && !isFailed) {
+        const wait = document.createElement('span');
+        wait.style.cssText = 'font-size:.7rem;color:var(--text-muted)';
+        wait.textContent = clip.status === 'processing' ? 'â³ Processingâ€¦' : 'â¸ Pending';
+        btnRow.appendChild(wait);
+      }
+
+      card.appendChild(btnRow);
+      grid.appendChild(card);
+    });
+
+    container.appendChild(grid);
+
+  } catch(e) {
+    console.error('expandJob error:', e);
+    const container = document.getElementById(`job-expanded-content-${jobId}`);
+    if (container) {
+      container.innerHTML = `<span style="color:#ef4444;font-size:.8rem"><i class="fas fa-exclamation-circle"></i> Failed to load: ${e.message}</span>`;
+    }
+  }
+}
+// Load job clips into the main gallery and switch to Clips tab
+async function loadJobToGallery(jobId) {
+  currentJobId = jobId;
+  switchRightPanel('clips');
+  document.getElementById('clipsSection').style.display = 'block';
+  document.getElementById('emptyState').style.display   = 'none';
+  document.getElementById('clipsGallery').innerHTML     = '';
+  document.getElementById('completeSection').style.display = 'none';
+  document.getElementById('progressSection').style.display = 'none';
+  // Scroll to clips
+  document.getElementById('rp-clips').scrollIntoView({behavior:'smooth'});
+  const r = await fetch(`/api/autoclipper/job/${jobId}`);
+  const j = await r.json();
+  if (j.success) {
+    renderClips(j.data.clips, j.data.job);
+    if (['complete','partial','finalized'].includes(j.data.job.status)) {
+      document.getElementById('completeSection').style.display = 'block';
+    }
+  }
+}
+
+// â”€â”€ Right-panel tab switching â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+function switchRightPanel(tab) {
+  ['clips','splitscreen','ratio'].forEach(t => {
+    document.getElementById(`rp-${t}`).style.display = t === tab ? '' : 'none';
+  });
+  document.querySelectorAll('.rp-tab').forEach(b =>
+    b.classList.toggle('active', b.dataset.rp === tab));
+}
+
+// â”€â”€ Clip picker modal (for SS + Ratio) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+let pickerTarget = 'top'; // 'top'|'bottom'|'ratio'
+let allPickerClips = [];
+
+function buildPickerList() {
+  // Gather all complete clips from gallery + any media library
+  const cards = document.querySelectorAll('.clip-card[id^="clip-card-"]');
+  const clips = [];
+  cards.forEach(card => {
+    const a = card.querySelector('a[download]');
+    const v = card.querySelector('button[onclick*="previewClip"]');
+    if (!a && !v) return;
+    const url = v ? v.getAttribute('onclick').match(/'([^']+)'/)?.[1] : null;
+    if (!url) return;
+    const name = card.querySelector('.clip-num')?.textContent || 'Clip';
+    const time = card.querySelector('.clip-time')?.textContent || '';
+    clips.push({ url, name: name.replace(/\s+/g,' ').trim(), meta: time, path: url });
+  });
+  return clips;
+}
+
+function openSSPicker(slot) {
+  pickerTarget = slot;
+  document.getElementById('pickerModalTitle').textContent =
+    slot === 'top' ? 'Select Top Video' : 'Select Bottom Video';
+  allPickerClips = buildPickerList();
+  renderPickerList(allPickerClips);
+  document.getElementById('clipPickerModal').style.display = 'flex';
+}
+
+function openRatioPicker() {
+  pickerTarget = 'ratio';
+  document.getElementById('pickerModalTitle').textContent = 'Select Clip for Ratio Conversion';
+  allPickerClips = buildPickerList();
+  renderPickerList(allPickerClips);
+  document.getElementById('clipPickerModal').style.display = 'flex';
+}
+
+function renderPickerList(clips) {
+  const el = document.getElementById('pickerList');
+  if (!clips.length) {
+    el.innerHTML = '<div style="color:var(--text-muted);text-align:center;padding:20px">No complete clips yet. Generate some Shorts first.</div>';
+    return;
+  }
+  el.innerHTML = clips.map(c => `
+    <div onclick="selectFromPicker('${c.url}','${c.name}')"
+         style="display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;
+                border:1px solid transparent;cursor:pointer;transition:all .2s;margin-bottom:4px"
+         onmouseover="this.style.borderColor='var(--gold)';this.style.background='rgba(212,175,55,.05)'"
+         onmouseout="this.style.borderColor='transparent';this.style.background=''">
+      <i class="fas fa-film" style="color:var(--gold);flex-shrink:0"></i>
+      <div style="min-width:0;flex:1">
+        <div style="font-size:.82rem;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${c.name}</div>
+        <div style="font-size:.7rem;color:var(--text-muted)">${c.meta}</div>
+      </div>
+    </div>`).join('');
+}
+
+function filterPickerList() {
+  const q = document.getElementById('pickerSearch').value.toLowerCase();
+  renderPickerList(allPickerClips.filter(c => c.name.toLowerCase().includes(q)));
+}
+
+function selectFromPicker(url, name) {
+  if (pickerTarget === 'top') {
+    ssTopPath = url; ssTopName = name;
+    document.getElementById('ssTopPick').innerHTML =
+      `<i class="fas fa-check-circle" style="color:var(--gold)"></i>
+       <div><div style="font-size:.82rem;font-weight:600;color:var(--text)">${name}</div>
+       <div style="font-size:.7rem;color:var(--text-muted)">Click to change</div></div>`;
+    document.getElementById('ssTopPick').style.borderStyle = 'solid';
+    document.getElementById('ssTopPick').style.borderColor = 'var(--gold)';
+    updateSSPreview();
+  } else if (pickerTarget === 'bottom') {
+    ssBotPath = url; ssBotName = name;
+    document.getElementById('ssBotPick').innerHTML =
+      `<i class="fas fa-check-circle" style="color:var(--gold)"></i>
+       <div><div style="font-size:.82rem;font-weight:600;color:var(--text)">${name}</div>
+       <div style="font-size:.7rem;color:var(--text-muted)">Click to change</div></div>`;
+    document.getElementById('ssBotPick').style.borderStyle = 'solid';
+    document.getElementById('ssBotPick').style.borderColor = 'var(--gold)';
+    updateSSPreview();
+  } else { // ratio
+    ratioSourceUrl  = url;
+    ratioSourceName = name;
+    document.getElementById('ratioPick').innerHTML =
+      `<i class="fas fa-check-circle" style="color:var(--gold)"></i>
+       <div><div style="font-size:.82rem;font-weight:600;color:var(--text)">${name}</div>
+       <div style="font-size:.7rem;color:var(--text-muted)">Click to change</div></div>`;
+    document.getElementById('ratioPick').style.borderStyle = 'solid';
+    document.getElementById('ratioPick').style.borderColor = 'var(--gold)';
+  }
+  closePickerModal();
+  toast(`${pickerTarget === 'ratio' ? 'Source' : (pickerTarget === 'top' ? 'Top' : 'Bottom')} video set.`, 'success');
+}
+
+function closePickerModal() {
+  document.getElementById('clipPickerModal').style.display = 'none';
+}
+
+// Allow using clip buttons from expanded jobs
+function useClipForSS(url, name) {
+  switchRightPanel('splitscreen');
+  if (!ssTopPath) { pickerTarget='top'; selectFromPicker(url, name); }
+  else { pickerTarget='bottom'; selectFromPicker(url, name); }
+}
+function useClipForRatio(url, name) {
+  switchRightPanel('ratio');
+  pickerTarget = 'ratio';
+  selectFromPicker(url, name);
+}
+
+// â”€â”€ Split-Screen state + render â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+let ssTopPath = null, ssTopName = '';
+let ssBotPath = null, ssBotName = '';
+let ssJobId   = null, ssPollTimer = null;
+
+function updateSSPreview() {
+  const layout = document.getElementById('ssLayout').value;
+  const fracs = {'50_50':[50,50],'60_40':[60,40],'70_30':[70,30],'30_70':[30,70],'40_60':[40,60],'pip':[50,50]};
+  const [t,b] = fracs[layout] || [50,50];
+  document.getElementById('ssPreviewTop').style.height = t+'%';
+  document.getElementById('ssPreviewBot').style.height = b+'%';
+  document.getElementById('ssDivider').style.top = t+'%';
+  if (layout==='pip') {
+    document.getElementById('ssPreviewTop').style.cssText =
+      'position:absolute;top:4px;right:4px;width:35%;height:25%;background:rgba(212,175,55,.3);z-index:5;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:.5rem;color:rgba(255,255,255,.5)';
+    document.getElementById('ssPreviewBot').style.cssText =
+      'position:absolute;inset:0;height:100%;background:#0d1120;display:flex;align-items:center;justify-content:center;font-size:.55rem;color:rgba(255,255,255,.3)';
+    document.getElementById('ssDivider').style.display='none';
+  } else {
+    document.getElementById('ssPreviewTop').style.cssText =
+      `position:absolute;top:0;left:0;right:0;height:${t}%;background:#1a2035;display:flex;align-items:center;justify-content:center;font-size:.55rem;color:rgba(255,255,255,.3)`;
+    document.getElementById('ssPreviewBot').style.cssText =
+      `position:absolute;bottom:0;left:0;right:0;height:${b}%;background:#0d1120;display:flex;align-items:center;justify-content:center;font-size:.55rem;color:rgba(255,255,255,.3)`;
+    document.getElementById('ssDivider').style.cssText =
+      `position:absolute;left:0;right:0;top:${t}%;height:2px;background:var(--gold);z-index:5;display:block`;
+  }
+}
+document.getElementById('ssLayout').addEventListener('change', updateSSPreview);
+
+async function renderSplitScreen() {
+  if (!ssTopPath || !ssBotPath) {
+    toast('Please select both top and bottom videos first.', 'error'); return;
+  }
+  // Build absolute paths from serve URLs
+  const topAbsPath  = await resolveServeUrl(ssTopPath);
+  const botAbsPath  = await resolveServeUrl(ssBotPath);
+  if (!topAbsPath || !botAbsPath) { toast('Could not resolve video paths.','error'); return; }
+
+  document.getElementById('btnSSRender').disabled = true;
+  document.getElementById('ssProgressWrap').style.display = 'block';
+  document.getElementById('ssOutputWrap').style.display   = 'none';
+  document.getElementById('ssProgFill').style.width = '5%';
+  document.getElementById('ssProgLabel').textContent = 'Starting renderâ€¦';
+
+  try {
+    const r = await fetch('/api/splitscreen/render', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        top_path:     topAbsPath,
+        bottom_path:  botAbsPath,
+        layout:       document.getElementById('ssLayout').value,
+        top_start:    parseFloat(document.getElementById('ssTopStart').value)||0,
+        bottom_start: parseFloat(document.getElementById('ssBotStart').value)||0,
+        duration:     parseFloat(document.getElementById('ssDuration').value)||30,
+        top_mute:     document.getElementById('ssTopMute').checked,
+        bottom_mute:  document.getElementById('ssBotMute').checked,
+        audio_source: document.getElementById('ssAudio').value,
+        watermark:    document.getElementById('ssWatermark').checked,
+      }),
+    });
+    const j = await r.json();
+    if (!j.success) {
+      toast(j.error,'error');
+      document.getElementById('btnSSRender').disabled=false;
+      document.getElementById('ssProgressWrap').style.display='none';
+      return;
+    }
+    ssJobId = j.data.job_id;
+    toast('Split-screen render startedâ€¦','info');
+    ssPollTimer = setInterval(pollSSJob, 2000);
+  } catch(e) {
+    toast('Error: '+e.message,'error');
+    document.getElementById('btnSSRender').disabled=false;
+    document.getElementById('ssProgressWrap').style.display='none';
+  }
+}
+
+async function pollSSJob() {
+  if (!ssJobId) return;
+  try {
+    const r = await fetch(`/api/splitscreen/job/${ssJobId}`);
+    const j = await r.json();
+    if (!j.success) return;
+    const d = j.data;
+    document.getElementById('ssProgFill').style.width  = (d.progress||0)+'%';
+    document.getElementById('ssProgLabel').textContent = d.status_message||d.status;
+    if (d.status==='complete') {
+      clearInterval(ssPollTimer);
+      document.getElementById('btnSSRender').disabled=false;
+      document.getElementById('ssProgressWrap').style.display='none';
+      document.getElementById('ssOutputVideo').src = d.output_url+'?t='+Date.now();
+      document.getElementById('ssDownloadBtn').href = d.output_url;
+      document.getElementById('ssDownloadBtn').download = d.output_filename||'splitscreen.mp4';
+      document.getElementById('ssOutputWrap').style.display='block';
+      toast('âœ… Split-screen video ready!','success');
+    } else if (d.status==='failed') {
+      clearInterval(ssPollTimer);
+      document.getElementById('btnSSRender').disabled=false;
+      document.getElementById('ssProgressWrap').style.display='none';
+      toast('Render failed: '+(d.error_message||'unknown'),'error');
+    }
+  } catch(e){}
+}
+
+// â”€â”€ Ratio Editor state + render â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+let ratioSourceUrl  = null;
+let ratioSourceName = '';
+let ratioJobId      = null;
+let ratioPollTimer  = null;
+let currentRatio    = '9:16';
+let currentFit      = 'crop';
+
+const RATIO_RES = {
+  '9:16':'1080 Ã— 1920','16:9':'1920 Ã— 1080','1:1':'1080 Ã— 1080',
+  '4:5':'1080 Ã— 1350','4:3':'1440 Ã— 1080','21:9':'2560 Ã— 1080',
+  'original':'Keep original','custom':'Custom'
+};
+
+function pickRatio(el) {
+  document.querySelectorAll('.ratio-pill').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  currentRatio = el.dataset.ratio;
+  document.getElementById('customDimRow').style.display =
+    currentRatio==='custom' ? 'flex' : 'none';
+  document.getElementById('ratioResDisplay').textContent =
+    'Output: ' + (RATIO_RES[currentRatio]||'Custom');
+}
+
+function pickFit(el) {
+  document.querySelectorAll('.fit-pill').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  currentFit = el.dataset.fit;
+}
+
+async function renderRatio() {
+  if (!ratioSourceUrl) { toast('Please select a source clip first.','error'); return; }
+  const absPath = await resolveServeUrl(ratioSourceUrl);
+  if (!absPath) { toast('Could not resolve source path.','error'); return; }
+
+  document.getElementById('btnRatioRender').disabled = true;
+  document.getElementById('ratioProgressWrap').style.display = 'block';
+  document.getElementById('ratioOutputWrap').style.display   = 'none';
+  document.getElementById('ratioProgFill').style.width = '5%';
+  document.getElementById('ratioProgLabel').textContent = 'Startingâ€¦';
+
+  const params = {
+    ratio:    currentRatio,
+    fit_mode: currentFit,
+    custom_w: parseInt(document.getElementById('customW').value)||1080,
+    custom_h: parseInt(document.getElementById('customH').value)||1920,
+  };
+
+  try {
+    const r = await fetch('/api/editor/job/start', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ path: absPath, operation: 'ratio', params }),
+    });
+    const j = await r.json();
+    if (!j.success) {
+      toast(j.error,'error');
+      document.getElementById('btnRatioRender').disabled=false;
+      document.getElementById('ratioProgressWrap').style.display='none';
+      return;
+    }
+    ratioJobId = j.data.job_id;
+    toast('Ratio conversion startedâ€¦','info');
+    ratioPollTimer = setInterval(pollRatioJob, 2000);
+  } catch(e) {
+    toast('Error: '+e.message,'error');
+    document.getElementById('btnRatioRender').disabled=false;
+    document.getElementById('ratioProgressWrap').style.display='none';
+  }
+}
+
+async function pollRatioJob() {
+  if (!ratioJobId) return;
+  try {
+    const r = await fetch(`/api/editor/job/${ratioJobId}`);
+    const j = await r.json();
+    if (!j.success) return;
+    const d = j.data;
+    document.getElementById('ratioProgFill').style.width  = (d.progress||0)+'%';
+    document.getElementById('ratioProgLabel').textContent = d.status_message||d.status;
+    if (d.status==='complete') {
+      clearInterval(ratioPollTimer);
+      document.getElementById('btnRatioRender').disabled=false;
+      document.getElementById('ratioProgressWrap').style.display='none';
+      document.getElementById('ratioOutputVideo').src = d.output_url+'?t='+Date.now();
+      document.getElementById('ratioDownloadBtn').href = d.output_url;
+      document.getElementById('ratioDownloadBtn').download = d.output_filename||'converted.mp4';
+      document.getElementById('ratioOutputWrap').style.display='block';
+      toast('âœ… Ratio conversion done!','success');
+    } else if (d.status==='failed') {
+      clearInterval(ratioPollTimer);
+      document.getElementById('btnRatioRender').disabled=false;
+      document.getElementById('ratioProgressWrap').style.display='none';
+      toast('Failed: '+(d.error_message||'unknown'),'error');
+    }
+  } catch(e){}
+}
+
+// â”€â”€ Helper: resolve serve URL to absolute disk path â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+async function resolveServeUrl(serveUrl) {
+  try {
+    // The editor probe endpoint accepts a serve URL and returns absolute path
+    const r = await fetch('/api/editor/resolve-url', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({url: serveUrl}),
+    });
+    const j = await r.json();
+    return j.success ? j.path : null;
+  } catch(e) { return null; }
+}
+
+// â”€â”€ Utils â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+function resetUI() {
+  isRunning = false;
+  document.getElementById('btnGenerate').disabled = !uploadedFilePath;
+}
+
+function fmtTime(seconds) {
+  if (!seconds && seconds !== 0) return 'â€”';
+  const m = Math.floor(seconds / 60);
+  const s = Math.floor(seconds % 60);
+  return `${m}:${String(s).padStart(2,'0')}`;
+}
+
+// â”€â”€ Init â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+loadMusic();
+loadRecentJobs();
+</script>
+
+</body>
+</html>
